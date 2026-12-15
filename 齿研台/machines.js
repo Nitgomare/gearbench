@@ -1,6 +1,9 @@
 // 总装图节点号映射到教学工位，所有位置都以锥齿节锥顶点为原点。
 const Machines=(()=>{
  const cache=new Map();
+ // 在分度圆中面折算齿顶方位。两级相位余量由原模型的齿顶点统计得到。
+ const base2=-2.596, tau=2*Math.PI;
+ const cadPose=[0,(18*tau+65*base2+.428)/26,base2,(9.5*tau+1.407-20*base2)/78];
  function referenceGeometry(id){
   if(cache.has(id))return cache.get(id);
   const [count,data]=ReferenceMeshes[id],bytes=Uint8Array.from(atob(data),ch=>ch.charCodeAt(0));
@@ -13,7 +16,7 @@ const Machines=(()=>{
   for(let i=0;i<idx.length;i++)idx[i]=dv.getUint16(count*9+i*2,true);
   const geo=new THREE.BufferGeometry();
   geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('normal',new THREE.BufferAttribute(normal,3));
-  geo.setIndex(new THREE.BufferAttribute(idx,1));geo.computeBoundingBox();geo.userData.reference=true;cache.set(id,geo);return geo;
+  geo.setIndex(new THREE.BufferAttribute(idx,1));geo.computeBoundingBox();geo.userData.reference=id;cache.set(id,geo);return geo;
  }
  function classify(id){
    const map={3:'base',9:'lid',15:'b3',21:'b3',27:'s3',33:'b2',39:'b1',45:'b2',51:'b1',57:'s1',63:'s2',69:'s2',75:'s3',81:'s3',87:'s2',93:'s2',99:'cap',105:'s1',141:'cap',147:'g2',153:'g1',159:'g3',165:'g4',417:'aux',477:'lid',483:'aux',489:'aux',495:'cap',501:'cap',507:'cap',513:'cap',519:'k1',525:'k1',531:'k2',537:'k2',543:'k3'};
@@ -33,9 +36,9 @@ const Machines=(()=>{
      if(key==='base')color='paint';
      if(key==='cap'){
        color=id>=327?'polish':id===99?'inner':'blue';
-       v=mid.x<-140?[-(id>=327?310:id===99?142:240),0,0]:[0,0,sign*(id>=327?245:id>=495?112:185)];
+       v=mid.x<-140?[-(id>=327?310:id===99?142:id===141?153:240),0,0]:[0,0,sign*(id>=327?245:id>=495?112:185)];
      }
-     if(key==='bolts'){color='polish';v=[0,[225,231,237,243,249,255,261,267,273,279,309,315,321].includes(id)?-90:485,0]}
+     if(key==='bolts'){color='polish';v=[0,[225,231,237,243,249,255,261,267,273,279,309,315,321].includes(id)?-90:565,0]}
      if(key==='aux'){color='amber';v=[80,0,0]}
      if(key[0]==='b'&&key.length===2){
        color='polish';v=key==='b1'?[id===39?-112:-51,0,0]:[0,0,sign*90];
@@ -58,7 +61,7 @@ const Machines=(()=>{
        const u=c.gears[j],x=j===4?150:0;
        const q=split(group(groups['g'+j],x,0,-18.5),0,0,-60);
        const carrier=spin(group(q),u.shaft);
-       const turn=(j===4?Math.PI-Math.PI/s.z4:0)-(j===3?-2.589:(18*Math.PI+20*2.589)/78);
+       const turn=(j===4?Math.PI-Math.PI/s.z4:0)-cadPose[u.shaft];
        const shape=group(carrier);shape.rotation.z=turn;
        gear(shape,{...u,w:j===3?60:72,keyAngle:(j===3?2.619:-1.425)-turn},j===3?1:2);
      }
@@ -104,5 +107,5 @@ const Machines=(()=>{
     }
    }
  }
- return {cad,parallel,classify};
+ return {cad,parallel,classify,cadPose};
 })();

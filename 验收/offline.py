@@ -40,6 +40,10 @@ with sync_playwright() as p:
             assert ev('c.complete')
         if case.name.startswith('03'):assert ev('c.warn===4')
         if case.name.startswith('04'):assert ev('c.complete')
+        if case.name.startswith('05'):assert ev('c.right && c.complete && c.original')
+        if case.name.startswith('06'):assert ev('c.dual && !c.right && c.complete')
+    pg.locator('#upload').set_input_files(next((out/'课堂案例').glob('04*.json')))
+    pg.wait_for_function('s.z1===25')
     click('report');pg.locator('#notes').fill('定轴距下采用模数 3 mm 的 25 齿与 75 齿齿轮，输出转速达到目标。')
     with pg.expect_download() as outdoc:click('export')
     outdoc.value.save_as(root/'报告样例.html')
@@ -50,4 +54,3 @@ with sync_playwright() as p:
     pg.wait_for_timeout(200);assert ev('c.complete && s.z1===25')
     assert not err and not external,(err,external)
     print('PASS offline');b.close()
-

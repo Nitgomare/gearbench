@@ -28,6 +28,7 @@ const badge=(text,type='',ic='')=>'<span class="badge '+type+'">'+ico(ic)+text+'
 let s=E.initial(),c=E.compute(s),active='',tab='params',left='tree',cut='open',solo='',dim=false,explode=0,run=false,rate=6,reverse=false;
 let bench,toastTimer,dialogType='',proposals=[],note='',historyBack=[],future=[],closed=new Set(),draftAvailable=false;
 let lastDraft=null;
+const workingCases=new Map(),bucket=mode=>Dual.is(mode)?mode:'demo';
 const KEY='gear-lab-v1',modal=$('modal'),has=id=>s.installed.includes(id);
 function toast(text){$('toast').textContent=text;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').textContent='',3200)}
 function snap(){return {version:1,state:s,note}}
@@ -40,7 +41,8 @@ function autoSave(){
 }
 function change(delta,reset=false,newNote=note){
  try{
-  const next=modelFor(delta.mode||s.mode).validate({...s,...delta});historyBack.push(snap());if(historyBack.length>60)historyBack.shift();future=[];
+  const next=modelFor(delta.mode||s.mode).validate(reset?delta:{...s,...delta});
+  workingCases.set(bucket(s.mode),snap());historyBack.push(snap());if(historyBack.length>60)historyBack.shift();future=[];
   s=next;note=newNote;
  }catch(e){toast(e.message);editor();return}
  if(reset){toast('');reverse=false;rate=6;active=solo='';explode=0;dim=false;cut='open';tab='params';left=s.mode==='empty'?'library':'tree';closed.clear();$('search').value='';bench.reset()}
@@ -48,8 +50,9 @@ function change(delta,reset=false,newNote=note){
 }
 function back(redo){
  const from=redo?future:historyBack;if(!from.length)return;
- (redo?historyBack:future).push(snap());const v=from.pop();s=v.state;note=v.note;
- const swapped=E!==modelFor(s.mode)||!ids.includes(active);if(swapped){active='';tab='params';$('search').value='';closed.clear()}solo='';refresh(swapped);autoSave()
+ const old=s.mode;
+ workingCases.set(bucket(old),snap());(redo?historyBack:future).push(snap());const v=from.pop();s=v.state;note=v.note;
+ const swapped=old!==s.mode;if(swapped){explode=0;cut='open';dim=false;left='tree';active='';tab='params';$('search').value='';closed.clear()}solo='';refresh(swapped);autoSave()
 }
 function refresh(reset=false){
  if(reset){$('editor').scrollTop=0;$('tree').scrollTop=0}
@@ -242,7 +245,7 @@ function report(){
  btn('csv','零件清单 CSV','','line')+btn('print','打印 / PDF','','line')+btn('export','导出报告','doc','primary'));
 }
 function help(){
- dialog('help','使用帮助与计算依据','<h3>开始一堂课</h3><p>上方三个机型可直接切换。点「新建」选择练习，切换前可保存当前方案。打开任务书了解目标。</p><h3>操作模型</h3><p>工具栏的对比可标记当前方案。二维图中可以打开支点反力与弯矩图，拖动齿轮偏移并预览寿命变化。</p><p>左键拖动旋转，滚轮缩放，右键拖动平移。双击回到轴测图。开盖仅隐藏上箱盖与箱体紧固件，传动链隐藏整个箱体。单件观察可预览未安装的零件。</p><p>从零件库拖到装配区会自动吸附到指定轴位。每种组件对应一个工位。选中后可改规格或拆下。调整轴径后可保留不匹配的型号进行改错。</p><p>空格试转或暂停，Ctrl+Z 撤销，Ctrl+Y 重做，Ctrl+S 下载方案。演示速度与工况转速分开设置。装配冲突阻止试转，校核警告允许演示。</p><h3>文件与隐私</h3><p>所有计算都在本机完成。浏览器允许时暂存最近一次修改，下载 JSON 可跨电脑继续。报告包含当前视角和实验结论，请勿填写个人信息。</p><h3>教学边界</h3><p>'+(c.dual?dualBoundary:sourceText+visualText)+'</p><p class="micro">轴承参数参考 EICAC，平键截面参考 DIN 6885，寿命公式参考 NTN。详见随附使用手册。齿研台 2.0</p>',btn('formula','计算过程','doc','line')+btn('new','切换任务','layers','primary'));
+ dialog('help','使用帮助与计算依据','<h3>开始一堂课</h3><p>上方三个机型可直接切换。点「新建」选择练习，切换机型会记住本窗口各机型的上次编辑。新建会重新开始。打开任务书了解目标。</p><h3>操作模型</h3><p>工具栏的对比可标记当前方案。二维图中可以打开支点反力与弯矩图，拖动齿轮偏移并预览寿命变化。</p><p>左键拖动旋转，滚轮缩放，右键拖动平移。双击回到轴测图。开盖仅隐藏上箱盖与箱体紧固件，传动链隐藏整个箱体。单件观察可预览未安装的零件。</p><p>从零件库拖到装配区会自动吸附到指定轴位。每种组件对应一个工位。选中后可改规格或拆下。调整轴径后可保留不匹配的型号进行改错。</p><p>空格试转或暂停，Ctrl+Z 撤销，Ctrl+Y 重做，Ctrl+S 下载方案。演示速度与工况转速分开设置。装配冲突阻止试转，校核警告允许演示。</p><h3>文件与隐私</h3><p>所有计算都在本机完成。浏览器允许时暂存最近一次修改，下载 JSON 可跨电脑继续。报告包含当前视角和实验结论，请勿填写个人信息。</p><h3>教学边界</h3><p>'+(c.dual?dualBoundary:sourceText+visualText)+'</p><p class="micro">轴承参数参考 EICAC，平键截面参考 DIN 6885，寿命公式参考 NTN。详见随附使用手册。齿研台 2.0</p>',btn('formula','计算过程','doc','line')+btn('new','切换任务','layers','primary'));
 }
 function download(name,content,type){
  const a=document.createElement('a');a.download='齿研台-'+name;
@@ -264,19 +267,19 @@ function fileAction(cmd){
 }
 function select(id,mode='params'){
  active=id;tab=mode;
- if(solo){solo=solo.startsWith('seat')?'':id;display()}else if(has(id)&&(['lid','bolts'].includes(id)&&cut!=='all'||cut==='train'&&['base','cap','aux'].includes(id))){cut='all';display()}else bench.select(id);
+ if(solo){const seat=solo.startsWith('seat');solo=seat?'':id;display();if(seat)bench.view('iso')}else if(has(id)&&(['lid','bolts'].includes(id)&&cut!=='all'||cut==='train'&&['base','cap','aux'].includes(id))){cut='all';display()}else bench.select(id);
  tree();tools();editor();$('editor').scrollTop=0;
 }
 function install(id){
  if(!ids.includes(id))return;
- active=id;tab='params';solo='';
+ const seat=solo.startsWith('seat');active=id;tab='params';solo='';
  if(['lid','bolts'].includes(id)||cut==='train'&&['base','cap','aux'].includes(id))cut='all';
  if(!has(id)){change({installed:[...s.installed,id]});toast(parts[id]+'已装入')}else{display();render();toast('已定位到'+parts[id]+'，可在参数中换型')}
- $('editor').scrollTop=0;
+ if(seat)bench.view('iso');$('editor').scrollTop=0;
 }
 function playback(kind){
  if(c.stop){tab='check';editor();$('editor').scrollTop=0;toast('请先解决 '+c.stop+' 项装配问题');return}
- if(explode||solo){explode=0;solo='';display();tools()}
+ if(explode||solo){explode=0;solo='';display();tools();editor()}
  if(kind==='step'){run=false;bench.step(reverse?-15:15)}else run=!run;
  bench.play(run,reverse?-rate:rate);transport();
 }
@@ -292,14 +295,19 @@ function action(str){
  switch(cmd){
   case 'new':newProject();break;
   case 'start':startCase(arg,true);break;
-  case 'model':if(arg!==(c.dual?s.mode:'demo'))startCase(arg,false);break;
+  case 'model':{
+   if(arg===bucket(s.mode))break;
+   const prev=workingCases.get(arg);
+   if(prev)change(prev.state,true,prev.note);else startCase(arg,false);
+   break;
+  }
   case 'seat':{
    if(!has('s'+arg)){toast('请先装入对应轴');break}
    run=false;bench.play(false,rate);bench.reset();explode=0;
    solo=solo==='seat'+arg?'':'seat'+arg;
    display();if(!solo)bench.view('iso');tools();editor();transport();break;
   }
-  case 'removeAll':active=solo='';left='library';$('search').value='';closed.clear();change({installed:[]});break;
+  case 'removeAll':active=solo='';cut='open';explode=0;dim=false;left='library';$('search').value='';closed.clear();change({installed:[]});break;
   case 'original':change({m2:3,z3:20,z4:78,beta:11.48,hand:1});break;
   case 'solveBeta':{
     const x=s.m2*(s.z3+s.z4)/300;
@@ -338,7 +346,7 @@ function action(str){
   case 'remove':
    solo=/^k\d$/.test(arg)&&has('s'+arg[1])?'seat'+arg[1]:'';
    change({installed:s.installed.filter(id=>id!==arg)});toast(parts[arg]+'已拆下');break;
-  case 'study':case 'solo':if(arg)active=arg;solo=solo?'':active;display();tools();editor();tree();break;
+  case 'study':case 'solo':if(arg)active=arg;solo=solo?'':active;display();if(!solo)bench.view('iso');tools();editor();tree();break;
   case 'align':{
     const patch={};for(const j of [1,2]){const x=c.axes[j];patch['b'+j]=Math.floor(x.b.id/100)*100+x.d/5;patch['k'+j]=E.keyIndex(x.seat);patch['l'+j]=Math.min(x.len,E.lens.filter(v=>v<=s.w).at(-1))}
     change(patch);toast('两轴规格已匹配');break;

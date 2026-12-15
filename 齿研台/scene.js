@@ -11,7 +11,7 @@ function createBench(host,onPick){
  ctx.fillStyle=gradient;ctx.fillRect(0,0,768,384);
  for(let i=0;i<6;i++){ctx.fillStyle=i%2?'#faffff':'#364058';ctx.fillRect(i*126+10,50,44,156)}
  const envTex=new T.CanvasTexture(env);envTex.mapping=T.EquirectangularReflectionMapping;envTex.colorSpace=T.SRGBColorSpace;scene.environment=envTex;
- const sun=new T.DirectionalLight(0xfff8ec,2.1),rim=new T.DirectionalLight(0xe3f4ff,1.8);
+ const sun=new T.DirectionalLight(0xfff8ec,1.8),rim=new T.DirectionalLight(0xe3f4ff,1.45);
  sun.position.set(-260,700,420);rim.position.set(200,200,-320);sun.castShadow=true;
  Object.assign(sun.shadow.camera,{near:1,far:2800,left:-550,right:550,top:550,bottom:-550});
  sun.shadow.mapSize.set(1536,1536);sun.shadow.bias=-.0002;sun.shadow.normalBias=.45;
@@ -135,7 +135,7 @@ function createBench(host,onPick){
      if((edge-e)*side>.1)ring(shaft,'steel',d/2-.1,side===1?seat/2+1:seat/2-.5,Math.abs(edge-e),(edge+e)/2);
    }
    const end=sign*(H+38+b.B/4);cyl(shaft,'polish',d*.4,76-b.B/2,end);cyl(shaft,'dark',d*.12,1,sign*(H+76));
-   box(shaft,'dark',d*.18,2,25,0,d*.39,end+sign*17);
+
    const pair=part('b'+j,x);
    for(const side of [-1,1]){
      const g=split(group(pair,0,0,side*H),0,0,side*77),a=b.d/2,r=b.D/2,q=(r-a)*.26;
@@ -173,7 +173,7 @@ function createBench(host,onPick){
    const min=Math.min(-margin(1),a-margin(2)),max=Math.max(margin(1),a+margin(2));
    const W=max-min,X=(max+min)/2,D=s.span+20,Y=Math.max(margin(1),margin(2),76,c.dual?c.gears[2].r+s.m1+19:0),base=part('base'),lid=split(part('lid'),0,2*Y+120,0);
    const mount=group(base,0,0,-H-181);
-   const radius=36+Math.sqrt(s.power)*3,top=-radius-7.5,height=Y+top-5;
+   const radius=36+Math.sqrt(s.power)*3,top=-radius-7.5,height=Y+top-4;
    box(mount,'inner',radius*2+18,7,116,0,-Y-6.5,0);
    box(mount,'paint',radius*2+8,7,103,0,top-3.5,0);
    for(const side of [-1,1]){
@@ -232,7 +232,7 @@ function createBench(host,onPick){
        tie(bolts,X+side*(W/2+11),v*(H-8),2*Y+120);
      }
    }
-   floor.position.y=-Y-10;grid.position.y=-Y-9.7;center.set(X,-Y*.06,-30);
+   floor.userData.rest=-Y-10;center.set(X,-Y*.06,-30);
  }
 
   function clear(g){
@@ -265,11 +265,10 @@ function createBench(host,onPick){
     line([V(0,0,0),V(c.a,0,0)],0x005dd2);
   }
   function pose(){
-    // 轴的安装零位独立于齿槽相位。原总装以整齿距修正，保留原有啮合关系。
+    // 轴的安装零位独立于齿槽相位。用总装图的齿顶相位计算啮合零位。
     const mid=(c.dual&&c.right)?angle/c.i1:-angle/(c.dual?c.i1:c.ratio);
     const out=((c.dual&&c.right)?-1:1)*angle/c.ratio;
-    const base2=-2.589;
-    const phase=(c.dual&&c.right)?[0,(18*TAU+65*base2)/26,base2,(9*TAU-20*base2)/78]:[0,0,0,0];
+    const phase=(c.dual&&c.right)?Machines.cadPose.slice():[0,0,0,0];
     if((c.dual&&c.right)&&solo.startsWith('seat'))phase[+solo[4]]=[0,-2.122,-2.619,1.425][+solo[4]];
     for(const {g,j,k} of rotors){
       const a=k*((j===1?angle:j===2?mid:out)+phase[j]);
@@ -281,8 +280,22 @@ function createBench(host,onPick){
       g.visible=solo.startsWith('seat')?(id==='s'+solo[4]||id==='k'+solo[4]&&s.installed.includes(id)):solo?id===solo:s.installed.includes(id)&&
         (cut==='all'||(cut==='open'&&id!=='lid'&&id!=='bolts')||(cut==='train'&&!['lid','base','cap','bolts','aux'].includes(id)));
     }
-    if(!(c.dual&&c.right))nodes.base.getObjectByName('motorStand').visible=s.installed.includes('motor')&&!solo;
-    for(const item of pieces)item.g.position.copy(item.base).addScaledVector(item.v,solo?(solo.startsWith('seat')&&item.g.userData.id==='k'+solo[4] ? .48 : 0):explode);
+    if(!(c.dual&&c.right)){
+      const stand=nodes.base.getObjectByName('motorStand');
+      stand.visible=s.installed.includes('motor')&&!solo;
+      stand.position.z=-s.span/2-181-210*(solo?0:explode);
+    }
+    // 分层展开。箱座先下移，避免齿轮沿轴向展开时切过箱壁。
+    const amount=solo?0:explode,drop=(40-floor.userData.rest)*Math.min(1,amount*1.65);
+    nodes.base.position.y=-drop;
+    floor.position.y=floor.userData.rest-drop;grid.position.y=floor.position.y+.3;
+    if(nodes.aux)nodes.aux.position.y=-drop;
+    for(const {g,base,v} of pieces){
+      const id=g.userData.id,key=id.startsWith('k');
+      const shift=solo.startsWith('seat')&&key ? .48:amount;
+      g.position.copy(base).addScaledVector(v,shift);
+      if(id==='bolts'&&v.y<0)g.position.y-=drop;
+    }
     for(const m of Object.values(mats)){
       const id=m.userData.id,err=c.issues.some(i=>i.level==='stop'&&i.id===id);
       m.emissive.set(err?0x9e2418:active===id?0x073962:0x000000);
@@ -332,7 +345,7 @@ function createBench(host,onPick){
     const ops={part,group,split,spin,mesh,gear,cyl,ring,box};
     if((c.dual&&c.right)){
       Machines.cad(s,c,ops);
-      center.set(-30,-10,25);floor.position.y=-201;grid.position.y=-200.7;
+      center.set(-30,-10,25);floor.userData.rest=-201;
     }else{
       drive();
       if(c.dual)Machines.parallel(s,c,ops);else{shaftSet(1);shaftSet(2)}
