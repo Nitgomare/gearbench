@@ -3,17 +3,20 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 import base64,struct,json
 root=Path(__file__).resolve().parents[1]
-original=(root/'总装图.HTML').read_text(encoding='utf8')
-view=root/'减速器教学沙盘/viewer.html'
-assert original[original.rfind('</head>'):original.rfind('</body>')] in view.read_text(encoding='utf8')
+view=root/'总装图.HTML'
 with sync_playwright() as pw:
  b=pw.chromium.launch(channel='chrome',args=['--enable-unsafe-swiftshader'])
  pg=b.new_page(offline=True)
+ pg.add_init_script("""document.addEventListener('DOMContentLoaded', () => {
+   window.jQuery(document).on('edw:ModelLoaded', (_, viewer) => {
+     window.assemblyViewer = viewer;
+   });
+ });""")
  pg.goto(view.as_uri())
- pg.wait_for_function('window.__CAP && __CAP.viewer')
+ pg.wait_for_function('window.assemblyViewer')
  pg.wait_for_timeout(600)
  data=pg.evaluate("""async()=>{
- let viewer=__CAP.viewer.getModel(),m=viewer.getHCModel(),out={};
+ let viewer=window.assemblyViewer.getModel(),m=viewer.getHCModel(),out={};
  for(const n of viewer.getActiveModelView().Hierarchy.getChildren()[0].getChildren()){
    const id=n.HOOPSID,body=m.getNodeChildren(id)[0],f=(await m.getNodeMeshData(body)).faces;
    const M=m.getNodeNetMatrix(body).m, it=f.iterate(), positions=[],indices=[],dict=new Map();
