@@ -123,3 +123,12 @@ textarea{height:80px;resize:vertical}
 @media(min-width:861px) and (max-width:960px){#history .line,#files .i{display:none}#files .icon .i{display:block}header{padding:0 6px}}
 @media(max-width:860px){#workspace{min-height:625px}.field input,.field select,button{min-height:38px}#tools .cluster{flex-wrap:wrap}#taskline{max-width:96%}#contents{padding:12px}td,th{padding:6px 3px}}
 
+#models{display:flex;align-items:stretch;justify-content:center;background:white;border-bottom:1px solid var(--line);min-height:45px;gap:clamp(4px,1.8vw,36px)}
+#models button{border-radius:0;font-size:14px;border-bottom:2px solid transparent;color:var(--sub)}
+#models button.on{background:white;color:var(--blue);border-bottom-color:var(--blue);font-weight:600}
+.flowSpeed{display:flex;gap:4px;justify-content:space-around;background:#f2f6fc;padding:10px 6px;border-radius:8px;align-items:center;margin-bottom:6px}
+.flowSpeed div{text-align:center}.flowSpeed b{display:block;font-size:16px}.flowSpeed i{color:var(--blue);font-style:normal}
+#models button:hover{background:#f5f8fd}
+@media(max-width:1030px){#models button{font-size:12px;padding:3px 5px}#models{gap:4px}}
+@media(max-height:800px){#models{min-height:39px}}
+

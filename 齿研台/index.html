@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' file: data: blob:; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; connect-src 'none';object-src 'none'">
-<title>齿研台 | 一级减速器教学沙盘</title>
+<title>齿研台 | 减速器教学沙盘</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -22,6 +22,7 @@
     <div id="inventory"></div>
   </aside>
   <section id="workspace">
+    <div id="models" aria-label="选择机型"></div>
     <div id="tools"></div>
     <div id="stage">
       <div id="view"></div>
@@ -39,6 +40,6 @@
 </main>
 <dialog id="modal"><div id="dialoghead"></div><div id="contents"></div><div id="dialogfoot"></div></dialog>
 <script src="lib/three.min.js"></script>
-<script src="engine.js"></script><script src="scene.js"></script>
-<script src="course.js"></script><script src="analysis.js"></script><script src="app.js"></script>
+<script src="engine.js"></script><script src="dual.js"></script><script src="lib/reference.js"></script><script src="slots.js"></script><script src="machines.js"></script><script src="scene.js"></script>
+<script src="course.js"></script><script src="analysis.js"></script><script src="dual-ui.js"></script><script src="app.js"></script>
 </body></html>

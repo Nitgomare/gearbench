@@ -1,7 +1,7 @@
 // 课堂对照用临时副本，应用修改后才进入设计历史。
 let baseline=null,trialOffset=0;
 function compareCases(){
- const ref=baseline||E.initial(),before=E.compute(ref);
+ const ref=baseline&&!Dual.is(baseline.mode)?baseline:E.initial(),before=E.compute(ref);
  const rows=[
   ['输入功率','kW',ref.power,s.power],['输入转速','r/min',ref.rpm,s.rpm],
   ['传动比','',before.ratio,c.ratio],['中心距','mm',before.a,c.a],
@@ -15,7 +15,7 @@ function compareCases(){
  ];
  const gear=x=>x.z1+' / '+x.z2+' 齿，模数 '+x.m1+' / '+x.m2;
  const details=rows.map(([label,u,a,b])=>[label+(u?' ('+u+')':''),f(a),f(b),Math.abs(b-a)<1e-7?'—':'<b class="note">'+(b>a?'+':'')+f(b-a)+'</b>']);
- dialog('compare','方案对比','<p>基准为'+(baseline?'本次标记的方案':'初始整机示例')+'。可标记当前方案，改动一个参数后再查看差值。</p>'+
+ dialog('compare','方案对比','<p>基准为'+(ref===baseline?'本次标记的方案':'初始整机示例')+'。可标记当前方案，改动一个参数后再查看差值。</p>'+
  table(['设计量','基准方案','当前方案','变化'],[['齿轮副',gear(ref),gear(s),''],...details,['装配问题',before.stop,c.stop,''],['校核警告',before.warn,c.warn,'']])+
  '<p class="micro">仅比较已选规格的理论值。基准只在当前窗口保留，刷新后回到整机示例。</p>',
  btn('clearRef','恢复示例基准','','line')+btn('markRef','将当前方案设为基准','record','primary'));
