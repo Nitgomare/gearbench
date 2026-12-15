@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>齿研台 1.0 | 教师手册</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.8 "Microsoft YaHei",sans-serif;color:#20354f;max-width:920px;padding:36px 26px 60px;margin:auto}header{border-bottom:3px solid #1660c8;padding-bottom:18px}small,footer{font-size:14px;color:#536780}h1{font-size:28px;margin:4px 0 14px}h2{font-size:20px;margin:30px 0 12px}h3{font-size:16px;margin:18px 0 4px;color:#1755a5}p{margin:6px 0 12px}a{color:#145ab8}a.open{background:#155ccc;padding:10px 14px;border-radius:8px;color:white;text-decoration:none;display:inline-block}table{width:100%;border-collapse:collapse;text-align:left;font-size:14px}th,td{border-bottom:1px solid #d6e1ed;padding:9px;vertical-align:top}th,.call{background:#edf4fe}td:first-child{min-width:105px;font-weight:bold}.call{padding:12px 16px;border-radius:8px}ol,ul{padding-left:22px}li{margin:6px 0}section{break-inside:avoid}footer{border-top:1px solid #d6e1ed;padding-top:12px;margin-top:24px}@media print{body{padding:0}.open{display:none!important}h2,h3{break-after:avoid}tr{break-inside:avoid}a{color:inherit}}
+</style>
+<header><small>机械设计课程实验　/　齿研台 1.0</small><h1>一级直齿圆柱齿轮减速器教学沙盘</h1><p>建议用一节课完成从认识整机、选择齿轮到检查装配的练习。学生交付可回放的设计方案和带图报告。</p><a class="open" href="齿研台.html">打开教学沙盘</a></header>
+<h2>课前准备</h2>
+<p>解压全部文件，在 Windows 上用近期版本的 Edge 或 Chrome 打开「齿研台.html」。三维显示需要浏览器支持 WebGL，建议屏幕分辨率至少 1280 × 720。按 F11 可全屏。无需安装 CAD、启动服务器或连接网络。</p>
+<p>打开后应看到蓝色开盖箱体、金色从动轮和电机。点击「试转」，检查两轮是否反向转动。若显示 WebGL 不可用，请检查浏览器硬件加速和显卡驱动，或更换支持 WebGL 的教室电脑。</p>
+<h2>45 分钟课堂安排</h2>
+<table><thead><tr><th>建议时间</th><th>教师操作</th><th>学生应能解释</th></tr></thead><tbody>
+<tr><td>0～6 分钟</td><td>切换整机、开盖、传动链，低速试转。切正视，打开辅助线。</td><td>从电机到输出轴，转矩经过哪些连接？</td></tr>
+<tr><td>6～16 分钟</td><td>新建「定轴距选配」。先让学生计算，再打开二维图与选配表。</td><td>齿数比正确，为什么仍然不能啮合？</td></tr>
+<tr><td>16～25 分钟</td><td>新建「装配改错」。先辨认红色零件，再查看校核。</td><td>哪些错误影响几何配合？哪个缺件会切断传动？</td></tr>
+<tr><td>25～35 分钟</td><td>打开案例 03，标记基准，调整偏移和轴承系列。</td><td>为什么齿轮偏离跨中后，轴承寿命下降？</td></tr>
+<tr><td>35～45 分钟</td><td>学生从空台搭建，试转并写出选型理由。</td><td>说明至少一次修改及其对其他零件的影响。</td></tr>
+</tbody></table>
+<h2>操作速查</h2>
+<table><tbody>
+<tr><td>观察</td><td>左键拖动旋转，右键拖动平移，滚轮缩放。双击回到轴测视图。点模型或装配树选中零件，再点「单件观察」。</td></tr>
+<tr><td>拆装</td><td>开盖只改变可见性。拆下会改变清单。把零件库中的组件拖到装配区，或选中后点击「装入」。每个组件有预设工位，再次选择可更换规格。</td></tr>
+<tr><td>换型</td><td>右侧参数页输入数值，按回车提交。改变轴颈后，轮座和轮孔随之变化。轴承和平键可以分别重选，也可以在全部参数中匹配。</td></tr>
+<tr><td>试转</td><td>空格控制启停。支持单步、反向、复位。演示转速控制播放速度，底部转速和转矩按设计工况计算。试转会收回爆炸视图。</td></tr>
+<tr><td>比较</td><td>点「对比」，标记当前方案为基准。回到工作台改变参数，再点「对比」。本次基准仅在当前窗口有效。</td></tr>
+<tr><td>文件</td><td>Ctrl+Z 撤销，Ctrl+Y 重做，Ctrl+S 保存 JSON。点击「打开」选取文件。浏览器允许时暂存最近修改，刷新后先点「恢复上次」。跨电脑请使用下载的 JSON。</td></tr>
+<tr><td>提交</td><td>调整视角后打开「设计报告」，填写选型理由，导出 HTML 或打印为 PDF。零件清单可另存 CSV。保存最新 JSON 一并提交。请勿在结论中填写个人信息。</td></tr>
+</tbody></table>
+<h2>四个案例与参考答案</h2>
+<p>用沙盘顶部「打开」读取「课堂案例」文件夹里的 JSON。前两题也可从「新建」进入。建议教师保留案例 04，课堂讨论后再展示。</p>
+<section><h3>01　定轴距选配</h3>
+<p>输入 1440 r/min，目标 480 r/min，轴距 150 mm。初始组合为模数 3 mm、20 齿和 60 齿。传动比为 3，但标准中心距仅 120 mm。两轴相距过远。先让学生在固定模数下列出两式。</p>
+<p class="call">z₂ / z₁ = 3　　z₁ + z₂ = 2 × 150 / 3 = 100<br>可取 25 齿和 75 齿。修改后查看转速、中心距和校核，再试转。</p></section>
+<section><h3>02　四处装配错误</h3>
+<ol><li>输出平键缺失。装入平键，恢复轮毂与轴的周向连接。</li><li>从动轮模数 2.5 mm，与主动轮不一致。将其改为 3 mm。</li><li>输入轮座直径为 25 mm。按参考表改用 8 × 7 mm 的平键截面。</li><li>输出轴颈直径为 30 mm。6205 的孔径只有 25 mm。换用 6206 后复查。</li></ol></section>
+<section><h3>03　偏载与寿命</h3>
+<p>功率 7.5 kW，跨距 126 mm，偏移 +20 mm。先标记基准，再从「二维图」打开「受力与弯矩图」。把偏移改为 0，应用到模型并对比。输入侧较短理论寿命由约 7,037 h 提升到 16,091 h。此时仍有轴和键的应力警告。鼓励学生继续增大轴径、重配轴承和平键，解释调整的代价。</p></section>
+<section><h3>04　定轴距参考方案</h3>
+<p>导入后核对 25 / 75 齿、150 mm、480 r/min。此例可作方案对比基准。允许学生提交其他满足任务条件的方案。</p></section>
+<h2>自由装配与评价</h2>
+<p>建议先搭输入轴和输出轴，再装平键、齿轮及成对轴承，连接电机和联轴器，最后补齐下箱体、端盖、上箱盖和紧固件。此为课堂操作建议。沙盘允许任意顺序放入组件，不判定真实装拆路径。</p>
+<p>可按 100 分评价。传动方案与计算 30 分，选型依据 25 分，装配完整性 20 分，校核与改进 15 分，现象解释与报告 10 分。软件只给出检查结果，主观题由教师评阅。</p>
+<h2>如何理解计算和模型</h2>
+<p>按 20° 标准无变位外啮合直齿轮建模。轴距可固定，箱体其他尺寸随方案改变。两级直径的轮座比轴颈大 5 mm，轴伸为轴颈直径的 0.8 倍。为本例设定的几何简化和余量规则，不应当作通用设计标准。</p>
+<p>按理想无损传动计算转矩。齿根采用 Lewis 弯曲估算，轴按纯扭转，A 型键按有效长度估算挤压应力。轴承按简支梁、纯径向集中载荷计算基本额定寿命。载荷系数、许用应力和寿命目标由教师指定。红色问题会阻止试转，橙色警告允许课堂演示。缺少箱体附件时只作开式运动示意。</p>
+<p>本版本限定两轴一级减速器，支持 14 个组件工位。轴承成对选配。套筒并入轴组件，键槽和轴承滚道等细节简化，保持架转速仅作示意。未进行任意几何碰撞、接触疲劳、轴弯扭疲劳、公差配合、润滑与热分析。结果只供教学，不能直接用于制造或设备选型。</p>
+<h2>资料索引</h2>
+<p>以下阅读链接需要联网。课堂运行不调用这些网站。不同厂商的额定载荷可能不同，表内数据只用于统一算例。</p>
+<ul>
+<li>轴承尺寸与基本额定动载荷采用 <a href="https://eicac.co.uk/bearing-dimensions/">EICAC 深沟球轴承参考表</a>中的 60、62、63 系列，孔径 20～40 mm。</li>
+<li>基本额定寿命关系参考 <a href="https://www.ntnglobal.com/en/products/catalog/pdf/2400E_03.pdf">NTN Bearing Units Technical Data</a> 第 6 节。</li>
+<li>普通平键截面参考 <a href="https://eshop.boellhoff.de/out/media/pdf/DIN_6885_Stahl___en.pdf">Böllhoff DIN 6885 平键数据表</a>。长度为课堂可选值。</li>
+<li>齿轮结构可参阅 <a href="https://khkgears.net/pdf/2025/spur-gears.pdf">KHK 直齿轮技术资料</a>。齿形系数采用 <a href="https://www.vtuplanet.com/d.php?file=B.E+%28Engineering%29%2FMechanical+%28ME%29%2FSem+5%2FDesign+of+Machine+Elements+%28DME%29%2FNotes%2FSpur+Gear+For+I+P.pdf&amp;type=papers">DME Spur Gear</a> 第 25 页的 20° 全齿高近似式。</li>
+</ul>
+<footer>齿研台 1.0　一级直齿减速器教学版　使用 Three.js，MIT 许可及版权声明已嵌入沙盘文件。</footer>
+</html>

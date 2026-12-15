@@ -1,0 +1,13 @@
+/*
+!/.gitignore
+!/AGENTS.md
+!/HANDOFF.md
+!/齿研台/
+!/齿研台-交付版/
+!/验收/
+/验收/*
+!/验收/*.py
+!/验收/*.js
+!/CHANGELOG.md
+!/齿研台-*.zip
+
