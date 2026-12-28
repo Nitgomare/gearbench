@@ -47,7 +47,7 @@ git diff --stat v3.0.1 ad1adfd -- 齿研台/plan.js 齿研台/worm.js
 git log --oneline -- 齿研台/worm.js
 ```
 
-第二条会列出新增的两个文件，共 153 行。把 `--stat` 去掉，就能逐行看改动。命令中的 `--` 表示后面给的是文件路径。
+如果新克隆的仓库把中文文件名显示成数字转义，执行 `git config --local core.quotepath false` 后再查看。第二条会列出新增的两个文件，共 153 行。把 `--stat` 去掉，就能逐行看改动。命令中的 `--` 表示后面给的是文件路径。
 
 ## 03　日常最常用的一套操作
 
@@ -247,3 +247,60 @@ git ls-remote origin HEAD
 
 **记住两个检查点。** 提交前检查暂存区，推送前检查即将公开的提交。需要帮助时，先保留当前工作，用 `git status` 看清状态再操作。
 
+
+## 10　邀请同学一起维护齿研台
+
+### 先决定对方能做什么
+
+| 目标 | 建议做法 |
+| --- | --- |
+| 偶尔贡献一个修复或教学案例 | 对方从公开项目 Fork 到自己的账号，再发 Pull Request（合并请求，简称 PR）。无需授予原仓库写权限 |
+| 长期一起改代码、审查和合并 | 保持现有个人仓库，邀请 Collaborator。对方可以写入仓库，适合信任的组员 |
+| 一起邀请成员、配置主分支规则和管理仓库设置 | 考虑把仓库转到 GitHub Organization，再为确实需要的人授予仓库 Admin。无需把所有人设为组织所有者 |
+
+个人仓库只有所有者和协作者两个权限层级。协作者无法成为个人仓库的第二位所有者。组织仓库可以把日常维护和管理权限分开。详见 [个人仓库权限](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/repository-access-and-collaboration/permission-levels-for-a-personal-account-repository) 和 [组织仓库角色](https://docs.github.com/en/organizations/managing-user-access-to-your-organizations-repositories/managing-repository-roles/repository-roles-for-an-organization)。
+
+### 由仓库所有者发邀请
+
+1. 请对方提供 GitHub 用户名，核对账号头像和主页。每人用自己的账号。
+2. 登录仓库所有者账号，打开 [齿研台协作者设置](https://github.com/Nitgomare/gearbench/settings/access)。也可以从仓库主页依次点 `Settings → Access → Collaborators`。
+3. 点 `Add people`，输入用户名，核对后点添加。对方接受邀请后获得写权限。参见 [GitHub 邀请步骤](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/repository-access-and-collaboration/inviting-collaborators-to-a-personal-repository)。
+4. 对方退出项目时，在同一页面移除其协作权限。公开仓库仍可被读取。
+
+### 建议先保护主分支
+
+当前项目以 `main` 作为课堂可用版本。邀请协作者本身不会要求他先通过审查。若希望强制执行，可在 GitHub 的 `Settings → Branches → Add classic branch protection rule` 中填写 `main`，勾选 `Require a pull request before merging` 和 `Require approvals`，将批准人数设为 1，再保存。两人小组由另一人审查。若希望规则也约束管理员，检查禁止绕过规则的选项，提前考虑另一人暂时无法审查时如何安排发布。参见 [GitHub 分支保护设置](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/managing-a-branch-protection-rule)。
+
+> 开启主分支保护后，第 03、04、07 节里直接向主分支推送的步骤改为下面的分支和 PR 流程。Git 负责提交和推送，邀请、审批和合并请求在 GitHub 网页上手动办理。
+
+### 协作者手动提交一次修改
+
+第一次先按第 08 节克隆并设置自己的提交身份。以后每次新任务从更新后的主分支开始。以补充课堂说明为例。
+
+```powershell
+git switch main
+git pull --ff-only
+git switch -c docs/worm-lesson
+```
+
+修改并保存 `README.md`，确认只包含自己的改动。
+
+```powershell
+git diff -- README.md
+git add -- README.md
+git diff --cached
+git commit -m "补充蜗杆散热课堂练习"
+git push -u origin docs/worm-lesson
+```
+
+1. 协作者打开 [新建合并请求](https://github.com/Nitgomare/gearbench/compare)，选 `base: main` 和 `compare: docs/worm-lesson`。点击 `Create pull request`，说明修改原因和验证方法。
+2. 另一人进入 `Files changed` 查看差异，再通过 `Review changes` 提出修改或批准。若需要改动，原作者继续在同一分支提交并执行 `git push`，同一条 PR 会更新。
+3. 检查通过后，由有权限的人点击 `Merge pull request` 并确认。合并后，两个人分别在本机同步。
+
+```powershell
+git switch main
+git pull --ff-only
+git log -3 --oneline
+```
+
+**建议分工**　一个人负责轴系与三维装配，另一个人负责计算和课程内容。修改同一个文件前先沟通。交付版 HTML 和 ZIP 由发布负责人在合并后统一构建并提交，避免两人同时改写生成文件。

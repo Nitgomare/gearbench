@@ -2,7 +2,7 @@
 
 面向本科机械设计课程的离线减速器教学沙盘。学生可以拆装零件、移动剖面、选配轴承和键，再根据校核结果修改方案。
 
-**[下载 4.0 离线包](https://raw.githubusercontent.com/Nitgomare/gearbench/v4.0.0/齿研台-减速器教学沙盘-v4.0.zip)**　[版本记录](CHANGELOG.md)　[手动使用 Git](docs/手动使用Git.md)
+**[下载 4.0 离线包](https://raw.githubusercontent.com/Nitgomare/gearbench/v4.0.0/齿研台-减速器教学沙盘-v4.0.zip)**　[版本记录](CHANGELOG.md)　[手动使用 Git 与团队协作](docs/手动使用Git.md)　[下载离线报告](https://raw.githubusercontent.com/Nitgomare/gearbench/main/docs/齿研台-Git手动操作指南与发布报告.html)
 
 解压后用 Chrome 或 Edge 打开 `齿研台.html`。无需安装、联网或启动服务器。压缩包还附带一份教师手册和七个 JSON 课堂案例。
 
