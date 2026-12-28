@@ -85,4 +85,24 @@ with sync_playwright() as p:
     }""")
     print('  max displacement',result)
     assert result<80
+    for input_mode in ['direct','belt','chain']:
+        measured=page.evaluate("""input=>{
+          change({input});action('cut:train');
+          const {mesh}=inspectModel();
+          const motor=mesh.find(o=>o.userData.id==='motor'&&o.geometry.parameters?.radiusTop===9).parent;
+          const shaft=mesh.find(o=>o.userData.id==='s1'&&(!c.dual||!c.right||o.geometry.userData.reference===57)).parent;
+          const k=c.dual&&c.right?'x':'z',a=shaft.rotation[k];
+          bench.step(45);
+          return [motor.rotation.z,(shaft.rotation[k]-a)*c.input.ratio]
+        }""",input_mode)
+        assert all(abs(x-.78539816)<1e-6 for x in measured),measured
+    if model=='bevel':
+        for size in [14,22,24]:
+            depths=page.evaluate("""midKey=>{
+               change({midKey});bench.reset();
+               const {depths}=inspectModel();
+               return [0,9,11.5].map(delta=>depths('s2',0,38+delta)[0]);
+            }""",size)
+            print('short key seat',size,depths)
+            assert depths[0]<16 and (depths[1]<16)==(size>18) and (depths[2]<16)==(size==24)
  print('Geometry PASS')

@@ -132,3 +132,26 @@ textarea{height:80px;resize:vertical}
 @media(max-width:1030px){#models button{font-size:12px;padding:3px 5px}#models{gap:4px}}
 @media(max-height:800px){#models{min-height:39px}}
 
+
+@media(min-width:1221px){main{grid-template-columns:clamp(222px,18vw,282px) minmax(0,1fr) clamp(338px,26vw,405px)}}
+#editor:has(.steps){padding-top:0;overflow-anchor:none}
+.steps{display:flex;position:sticky;top:0;z-index:2;background:white;padding:9px 0;border-bottom:1px solid var(--line)}
+.steps button{font-size:12px;flex:1;padding:4px 2px;min-height:30px;color:var(--sub)}
+.steps button.on{font-weight:600;color:var(--blue)}
+.calcStep{scroll-margin-top:49px;padding:18px 0;border-bottom:1px solid var(--line)}
+.calcStep:last-child{border:0;padding-bottom:55px}
+.calcStep h2 span{color:var(--blue);font-size:12px;margin-right:9px}
+.calcStep .caption,.pickRow{gap:4px;flex-wrap:wrap}
+.calcStep summary,.calcStep .caption button{font-size:12px;color:var(--blue)}
+.calcStep .field{margin:6px 0}
+.calcStep .field select,.calcStep .field input{height:32px}
+.calcStep .val small{top:6px}
+.calcStep td,.calcStep th{padding:7px 2px;text-align:right}
+.calcStep td:first-child,.calcStep th:first-child{text-align:left}
+.rule{line-height:1.7;margin:10px 0}
+.axisCard{scroll-margin-top:49px;margin-top:15px;padding-top:12px;border-top:1px dashed #ced8e4}
+.axisCard h3{color:#1755a5}.axisCard .caption{margin-bottom:9px}
+.calcSummary{background:#f2f6fc;border-radius:8px;padding:4px 10px;margin-bottom:10px}
+.pickRow{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line)}
+.pickRow small{display:block}
+@media(max-width:860px){#right{height:80dvh}#editor{overflow:auto}}

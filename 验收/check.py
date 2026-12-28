@@ -28,7 +28,7 @@ with sync_playwright() as p:
  click('bearings');click('bearing:6306');assert ev('s.b2')==6306
  click('undo');assert ev('s.b2')==6206
  click('redo');assert ev('s.b2')==6306
- click('overview');field('power',6);assert abs(ev('c.T')-39.79)<.02
+ click('overview');field('power',6);assert abs(ev('c.T')-38.9998)<.02
  field('z1',-5);assert ev('s.z1')==20
  start('task');print(status());click('play');assert not ev('run');shot('任务')
  click('choose');click('apply:0');assert ev('c.complete&&c.n===480&&c.a===150')

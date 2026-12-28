@@ -4,8 +4,8 @@ let count=0;
 function eq(a,b,epsilon=1e-7){assert.ok(Math.abs(a-b)<epsilon,a+' != '+b);count++}
 function ok(value){assert.ok(value);count++}
 const base=E.initial(),c=E.compute(base);
-ok(c.complete);eq(c.a,150);eq(c.ratio,4);eq(c.n,360);eq(c.T,19.895833333);
-eq(c.ft,663.19444444);eq(c.left,c.right);
+ok(c.complete);eq(c.a,150);eq(c.ratio,4);eq(c.n,360);eq(c.T,9550*3*.99**2/1440);
+eq(c.ft,2000*c.T/60);eq(c.left,c.right);
 eq(c.fr,c.ft*Math.tan(20*Math.PI/180));
 const d=E.compute({...base,power:6});
 eq(d.n,c.n);eq(d.T,2*c.T);eq(d.axes[1].life,c.axes[1].life/8);

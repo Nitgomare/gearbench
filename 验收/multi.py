@@ -29,9 +29,13 @@ with sync_playwright() as p:
         if el.evaluate('e=>e.tagName')=='SELECT':el.select_option(str(val))
         else:el.fill(str(val));el.press('Enter')
     assert ev('document.querySelectorAll("#models button").length===3')
-    for model,name,amount in [('demo','一级直齿',14),('bevel','二级锥斜',18),('parallel','二级展开',19)]:
+    for model,name,amount in [('demo','一级直齿',14),('bevel','二级锥斜',20),('parallel','二级展开',19)]:
         click('model:'+model)
-        assert phase()==[model,0,0,amount,False],phase()
+        assert phase()==[model,0,int(model=='bevel'),amount,False],phase()
+        if model=='bevel':
+            value('midKey',22)
+            assert ev('c.complete')
+            click('jump:0')
         assert ev('document.querySelectorAll(".node").length===ids.length')
         shot(name)
         click('play');page.wait_for_timeout(430)
@@ -91,9 +95,8 @@ with sync_playwright() as p:
         assert ev('JSON.stringify(s)')==state
         start('demo')
         page.locator('#upload').set_input_files(dl.value.path())
-        page.wait_for_function('s.mode==="'+model+'"')
+        page.locator('#models [data-do="model:'+model+'"].on').wait_for()
         assert ev('JSON.stringify(s)')==state
         print(channel,name,'PASS')
     assert not errors,errors
     browser.close()
-

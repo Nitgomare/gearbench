@@ -4,9 +4,9 @@ function compareCases(){
  const ref=baseline&&!Dual.is(baseline.mode)?baseline:E.initial(),before=E.compute(ref);
  const rows=[
   ['输入功率','kW',ref.power,s.power],['输入转速','r/min',ref.rpm,s.rpm],
-  ['传动比','',before.ratio,c.ratio],['中心距','mm',before.a,c.a],
-  ['输出转速','r/min',before.n,c.n],['输出转矩','N·m',before.T*before.ratio,c.T*c.ratio],
-  ['圆周力','N',before.ft,c.ft],['负向支反力','N',before.left,c.left],['正向支反力','N',before.right,c.right],
+  ['总效率','%',before.efficiency*100,c.efficiency*100],['总传动比','',before.total,c.total],['中心距','mm',before.a,c.a],
+  ['输出转速','r/min',before.n,c.n],['输出转矩','N·m',before.outputT,c.outputT],
+  ['圆周力','N',before.ft,c.ft],['输入轴左支承上界','N',before.axes[1].Ra,c.axes[1].Ra],['输入轴右支承上界','N',before.axes[1].Rb,c.axes[1].Rb],
   ['主动轮齿根应力','MPa',before.axes[1].lewis,c.axes[1].lewis],
   ['输出轴扭转应力','MPa',before.axes[2].tau,c.axes[2].tau],
   ['输出键挤压应力','MPa',before.axes[2].pressure,c.axes[2].pressure],
@@ -41,7 +41,7 @@ function loadDiagram(){
  trialOffset=s.offset;
  dialog('load','支点反力与弯矩','<div id="reaction">'+reactions()+'</div>'+
  '<label class="row">齿轮偏移<input type="range" id="trial" style="flex:1;width:auto" min="-25" max="25" step="0.5" value="'+trialOffset+'"><b id="trialValue">'+trialOffset+' mm</b></label>'+
- '<p class="muted">以齿轮中心为集中载荷作用点。将两根轴的直齿轮一起移动，观察两端反力和较短基本额定寿命。正方向朝输出轴伸端。</p>',
+ '<p class="muted">图中单列齿轮载荷，寿命另计输入端压轴力。将两根轴的直齿轮一起移动，观察两端反力和较短基本额定寿命。正方向朝输出轴伸端。</p>',
  btn('diagram','分度圆图','diagram','line')+btn('applyOffset','应用到模型','ok','primary'));
  $('trial').oninput=e=>{trialOffset=Number(e.target.value);$('trialValue').textContent=trialOffset+' mm';$('reaction').innerHTML=reactions()};
 }

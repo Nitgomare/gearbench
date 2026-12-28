@@ -6,13 +6,17 @@ const ok=v=>{assert.ok(v);n++};
 const eq=(v,t)=>ok(Math.abs(v-t)<1e-6);
 for(const m of ['bevel','parallel']){
  const s=D.initial(m),a=D.compute(s);
- D.validate(s);ok(a.complete);
+ D.validate(s);
+ if(m==='bevel'){
+  ok(!a.stop&&a.warn===1&&a.issues[0].id==='k2');
+  ok(a.issues[0].patch.midKey===22&&D.compute({...s,midKey:22}).complete);
+ }else ok(a.complete);
  eq(a.ratio,m==='bevel'?9.75:12);
  eq(a.axes[2].rpm,m==='bevel'?576:480);
  eq(a.n,1440/a.ratio);
  eq(a.a,150);
- eq(a.axes[3].t,a.T*a.ratio);
- for(const x of a.axes.slice(1))eq(x.t*x.rpm,s.power*9550);
+ eq(a.axes[3].t,a.T*a.ratio*(s.etaA/100)*.98*.99**2);
+ for(const x of a.axes.slice(1))eq(x.t*x.rpm,x.power*9550);
  for(const id of s.installed){
    const c=D.compute({...s,installed:s.installed.filter(k=>k!==id)});
    ok(c.issues.some(i=>i.id===id));

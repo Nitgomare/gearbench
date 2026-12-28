@@ -21,11 +21,12 @@ const KeySeats=(()=>{
    sh.absarc(0,t,b/2,0,Math.PI,false);sh.absarc(0,-t,b/2,Math.PI,2*Math.PI,false);
    sh.closePath();return solid(sh,h).rotateX(Math.PI/2);
  }
- function shaft(d,w,l){
+ function shaft(d,w,l,closed=true){
    const {b,r,t1}=dimensions(d),half=w/2,y0=r-t1,rad=b/2,t=Math.max(0,(Math.min(w,l)-b)/2);
    const outside=[],slot=[],lip=Math.asin(rad/r),pi=Math.PI;
    function quad(p,a,b,c,d){p.push(...a,...b,...c,...a,...c,...d)}
    function caps(x,y,X,Y){
+     if(!closed)return;
      for(const k of [1,-1])outside.push(0,0,k*half,x,y,k*half,X,Y,k*half);
    }
    // 剩余圆柱面

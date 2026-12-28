@@ -1,4 +1,4 @@
-const dualBoundary='按理想无损传动计算。轴按固定轴颈纯扭转，齿根按当量齿数作 Lewis 近似筛查。齿面力为名义值，方向随旋向与转向变化。未校核轴承寿命、键强度、疲劳、公差、任意实体干涉和装拆路径。仅供教学。';
+const dualBoundary='按各级效率计算。轴按固定轴颈估算静强度，齿根按当量齿数作 Lewis 近似筛查。齿面力为名义值，方向随旋向与转向变化。轴承寿命及键强度按等效参数初筛。未校核配对派生力、轴向力附加弯矩、疲劳、公差、任意实体干涉和装拆路径。仅供教学。';
 function seatAction(j){
  return btn('seat:'+j,solo==='seat'+j?'返回装配':'查看键槽','axis','on full','隔离轴和键，检查键槽');
 }
@@ -9,18 +9,9 @@ function dualFields(stage){
  (c.right?field('beta','螺旋角')+field('hand','小轮旋向')+kv('原座孔轴距','150','mm')+kv('所需中心距',f(c.nominal,3),'mm',Math.abs(c.a-c.nominal)>.01)+
  '<div class="wide">'+btn('solveBeta','反算螺旋角','','line')+btn('original','恢复原齿轮','','line')+'</div>':kv('低速级中心距',f(c.a),'mm'));
 }
-function dualCard(){
- const state=c.right?(c.original?'原总装齿轮':'教学替换件'):'双级直齿';
- return '<div class="pair"><h2>传动方案</h2>'+badge(state,'note')+'</div>'+
- '<div class="flowSpeed">'+[1,2,3].map(j=>'<div><small>'+parts['s'+j]+'</small><b>'+f(c.axes[j].rpm,1)+'</b></div>').join('<i>→</i>')+'</div>'+
- '<div class="caption"><span>轴转速 / r/min</span>'+btn('diagram','传动简图','diagram','link')+'</div>';
-}
 function dualParams(){
  const id=active,j=+id[1],kind=id[0];
- const phase1=c.right?'高速级锥齿轮':'高速级直齿轮',phase2=c.right?'低速级斜齿轮':'低速级直齿轮';
- if(!id)return dualCard()+block('设计工况',fields('power','rpm','goal','tol'),btn('mission','任务书','book','link'))+
- block(phase2,dualFields(2),btn('choose','选配','edit','link'))+block(phase1,dualFields(1))+
- block('校核条件',fields('factor','tau','bend'))+btn('removeAll','从空台装配','layers','line full');
+ if(!id)return coursePage();
  let body='';
  if(kind==='g'){
    const u=c.gears[j];
@@ -30,10 +21,10 @@ function dualParams(){
  }else if(Number.isFinite(j)){
    const u=c.axes[j];
    body=kv('安装部位',parts['s'+j])+kv('转速',f(u.rpm),'r/min')+kv('转矩',f(u.t),'N·m')+kv('轴颈直径',u.d,'mm')+
-    kv('轴承组',u.b.id+' × 2')+kv('平键截面',spec(s,c,'k'+j))+seatAction(j)+
-    '<p class="hint">'+(c.right?'轴、平键和圆锥滚子轴承采用总装图原件。':'轴、平键及成对深沟球轴承按工位配套。')+'可拆装整组，安装尺寸固定。</p>';
- }else body=(id==='motor'?fields('power','rpm'):'')+'<div class="hint">'+dualLesson(id)[1]+'</div>';
- return btn('overview','全部参数','edit','link')+'<div class="pair" style="margin-top:14px"><h2>'+parts[id]+'</h2>'+badge(has(id)?'已安装':'待装入',has(id)?'':'note')+'</div>'+
+    kv('轴承组',u.b.id+' × 2')+kv('平键尺寸',spec(s,c,'k'+j))+(c.right&&j===2?field('midKey')+kv('平键长度下限',f(u.minKey),'mm',u.minKey>s.midKey):'')+seatAction(j)+
+    '<p class="hint">'+(c.right?'按原装轴位配套，大锥齿轮侧可试换键长。':'轴、平键及成对深沟球轴承按工位配套。')+'可拆装整组，安装尺寸固定。</p>';
+ }else body=id==='motor'?motorFields():id==='coupling'?inputFields():'';
+ return btn('overview','返回课程设计','edit','link')+'<div class="pair" style="margin-top:14px"><h2>'+parts[id]+'</h2>'+badge(has(id)?'已安装':'待装入',has(id)?'':'note')+'</div>'+
  '<div class="wide">'+btn('solo',solo?'退出局部':'单件观察','box','line')+(has(id)?btn('remove:'+id,'拆下','remove','line danger'):btn('install:'+id,'装入','add','primary'))+'</div>'+body+
  c.issues.map((q,i)=>q.id===id?issue(q,i):'').join('')+block('设计知识','<p class="muted">'+dualLesson(id)[1]+'</p>',btn('tab:learn','展开','book','link'));
 }
@@ -60,7 +51,7 @@ function dualCheck(){
  return '<div class="pair"><h2>方案检查</h2>'+btn('formula','计算过程','doc','link')+'</div>'+
  (c.complete?'<div class="good">装配齐全，当前教学检查项通过。</div>':c.issues.map(issue).join(''))+
  block('传动比与工况',kv('高速级',f(c.i1,3))+kv('低速级',f(c.i2,3))+kv('输出转速',f(c.n),'r/min')+kv('目标偏差',f(c.err),'%',Math.abs(c.err)>s.tol)+btn('choose','重新选配','edit','line full'))+
- block('轴颈扭转应力',[1,2,3].map(j=>kv(parts['s'+j],f(c.axes[j].tau)+' / '+s.tau,'MPa',c.axes[j].tau>s.tau)).join(''))+
+ block('轴承寿命与键挤压',[1,2,3].map(j=>kv(parts['s'+j],f(c.axes[j].life,0)+' h / '+f(c.axes[j].pressure)+' MPa','',c.axes[j].life<s.hours||c.axes[j].pressure>s.press)).join(''))+block('轴颈扭转应力',[1,2,3].map(j=>kv(parts['s'+j],f(c.axes[j].tau)+' / '+s.tau,'MPa',c.axes[j].tau>s.tau)).join(''))+
  block('齿根弯曲估算',c.gears.slice(1).map(g=>kv(parts['g'+g.j],f(g.lewis)+' / '+s.bend,'MPa',g.lewis>s.bend)).join(''))+
  '<p class="hint">'+dualBoundary+'</p>';
 }
@@ -79,7 +70,7 @@ function dualDiagram(){
  label(x+138,158,'低速级 '+s.z3+' / '+s.z4+' 齿')+label(74,250,'俯视示意')+'</svg>';
 }
 function dualFormula(){
- return dualDiagram()+'<h3>传动分配</h3><div class="eq">i₁ = '+s.z2+' / '+s.z1+' = '+f(c.i1,4)+'　i₂ = '+s.z4+' / '+s.z3+' = '+f(c.i2,4)+'<br>i = i₁ × i₂ = '+f(c.ratio,4)+'　n₃ = n₁ / i = '+f(c.n)+' r/min<br>T = 9550 P / n　　τ = 16000 K T / (π d³)</div>'+
+ return designReport()+dualDiagram()+'<h3>箱内传动分配</h3><div class="eq">i₁ = '+s.z2+' / '+s.z1+' = '+f(c.i1,4)+'　i₂ = '+s.z4+' / '+s.z3+' = '+f(c.i2,4)+'<br>i = i₁ × i₂ = '+f(c.ratio,4)+'　n₃ = n₁ / i = '+f(c.n)+' r/min<br>T = 9550 P / n　　τ = 16000 K T / (π d³)</div>'+
  table(['位置','转速 r/min','转矩 N·m','轴颈 mm','切应力 MPa'],[1,2,3].map(j=>{const a=c.axes[j];return [parts['s'+j],f(a.rpm),f(a.t),a.d,f(a.tau)]}))+
  '<h3>啮合力与弯曲试算</h3><p>'+(c.right?'大端模数按 3 mm，锥齿宽按 30 mm。小轮分锥角 δ = arctan(z₁/z₂)。圆周力取齿宽中点，Fr = Ft tan α cos δ，Fa = Ft tan α sin δ。低速级 a = mₙ(z₃ + z₄) / (2 cos β)，Fr = Ft tan αₙ / cos β，Fa = Ft tan β。':'两级均为直齿。a = m(z小 + z大) / 2，Fr = Ft tan α，Fa = 0。')+'</p>'+
  '<p>压力角 20°。Ft = 2000 T / d，d 为对应级主动轮工作位置的参考直径。σF ≈ K Ft / [π b m (0.154 − 0.912 / zᵥ)]。锥齿取中点模数与 z / cos δ，斜齿取法向模数与 z / cos³ β。K = '+s.factor+'，许用弯曲应力 '+s.bend+' MPa，许用切应力 '+s.tau+' MPa。</p>'+
@@ -103,6 +94,6 @@ function dualCompare(){
  const ref=baseline?.mode===s.mode?baseline:Dual.initial(s.mode),a=Dual.compute(ref);
  const row=(name,u,v)=>[name,f(u),f(v),f(v-u)];
  dialog('compare','方案对比','<p>'+(ref===baseline?'以当前标记为基准。':'以同机型初始方案为基准。')+'</p>'+table(['设计量','基准','当前','差值'],[
-  row('高速级传动比',a.i1,c.i1),row('低速级传动比',a.i2,c.i2),row('中间转速 r/min',a.axes[2].rpm,c.axes[2].rpm),row('输出转速 r/min',a.n,c.n),row('输出转矩 N·m',a.axes[3].t,c.axes[3].t),row('末级所需轴距 mm',a.nominal,c.nominal),row('末级轴向力 N',a.gears[3].fa,c.gears[3].fa),row('输出轴切应力 MPa',a.axes[3].tau,c.axes[3].tau),row('警告项',a.warn,c.warn)
+  row('输入级传动比',a.input.ratio,c.input.ratio),row('总效率 %',100*a.efficiency,100*c.efficiency),row('高速级传动比',a.i1,c.i1),row('低速级传动比',a.i2,c.i2),row('中间转速 r/min',a.axes[2].rpm,c.axes[2].rpm),row('输出转速 r/min',a.n,c.n),row('输出转矩 N·m',a.axes[3].t,c.axes[3].t),row('末级所需轴距 mm',a.nominal,c.nominal),row('末级轴向力 N',a.gears[3].fa,c.gears[3].fa),row('输出轴切应力 MPa',a.axes[3].tau,c.axes[3].tau),row('警告项',a.warn,c.warn)
  ]),btn('clearRef','恢复示例基准','','line')+btn('markRef','标记当前方案','record','primary'));
 }

@@ -146,46 +146,32 @@ function createBench(host,onPick){
      }
    }
  }
- function drive(){
-   const H=s.span/2,radius=36+Math.sqrt(s.power)*3;
-   const motor=split(part('motor',0,0,-H-181),0,0,-210);
-   cyl(motor,'blue',radius,111);
-   for(let k=0;k<24;k++){const t=k*PI/12;box(motor,'edge',2.5,7,91,-Math.sin(t)*(radius+2),Math.cos(t)*(radius+2),0).rotation.z=t}
+ let moveInput=()=>{},studyIds=[],detailIds=null;
+ function stand(base,Y){
+   const right=c.dual&&c.right,mount=group(base);
+   mount.name='motorStand';
+   if(right)mount.rotation.y=PI/2;
+   const x=c.input.direct?0:right?c.input.C:-c.input.C;
+   const frame=group(mount,x,0,(right?(c.input.direct?-378.26:-337.25):-s.span/2-(c.input.direct?76:55))-(c.input.direct?105:93));
+   const radius=36+Math.sqrt(s.power)*3,top=-radius-7.5,height=Y+top-4;
+   box(frame,'inner',radius*2+18,7,116,0,-Y-6.5,0);
+   box(frame,'paint',radius*2+8,7,103,0,top-3.5,0);
    for(const side of [-1,1]){
-     cyl(motor,'paint',radius+2,8,side*55);cyl(motor,'blue',radius-4,9,side*62);cyl(motor,'edge',radius*.62,6,side*69);
-     for(let i=0;i<6;i++)bolt(motor,(radius-10)*Math.cos(i*PI/3),(radius-10)*Math.sin(i*PI/3),side*67,3,side);
+     box(frame,'paint',6,height,84,side*(radius-7),-Y-3+height/2,0);
+     box(frame,'blue',radius*2-14,height,5,0,-Y-3+height/2,side*34);
+     for(const v of [-1,1]){
+       const foot=group(frame,side*(radius-2),-Y-3,v*49);
+       foot.rotation.x=-PI/2;bolt(foot,0,0,0,4);
+     }
    }
-   cyl(spin(group(motor),1),'polish',9,33,88);
-   box(motor,'paint',39,19,40,0,radius+10,0);box(motor,'edge',43,3,43,0,radius+20,0);
-   for(let i of [-1,1])box(motor,'paint',radius*1.95,7,17,0,-radius-4,34*i);
-   const coupling=spin(split(part('coupling',0,0,-H-76),0,0,-175),1),r=Math.max(s.d1*.4,9)+12;
-   for(const side of [-1,1]){
-     ring(coupling,'steel',side<0?9:s.d1*.4,r-5,11,side*14);
-     ring(coupling,'dark',side<0?9:s.d1*.4,r+4,s.joint==='pin'?7:8.5,side*(s.joint==='pin'?5:4.25));
-   }
-   if(s.joint==='pin')ring(coupling,'red',Math.max(9,s.d1*.4),r+1,3);
-   for(let i=0;i<6;i++)bolt(coupling,r*Math.cos(i*PI/3),r*Math.sin(i*PI/3),8.5,3);
  }
  function housing(){
    const a=c.dual?c.a+c.a1:c.a,H=s.span/2,B=c.axes[1].b,C=c.axes[c.dual?3:2].b;
    const stations=c.dual?[[0,B],[c.a1,c.axes[2].b],[a,C]]:[[0,B],[a,C]];
    const margin=j=>c.dual?Math.max(c.gears[j===1?1:4].r+c.gears[j===1?1:4].m+19,(j===1?B:C).D/2+20):Math.max(c.axes[j].r+c.axes[j].m+19,c.axes[j].b.D/2+20);
    const min=Math.min(-margin(1),a-margin(2)),max=Math.max(margin(1),a+margin(2));
-   const W=max-min,X=(max+min)/2,D=s.span+20,Y=Math.max(margin(1),margin(2),76,c.dual?c.gears[2].r+s.m1+19:0),base=part('base'),lid=split(part('lid'),0,2*Y+120,0);
-   const mount=group(base,0,0,-H-181);
-   const radius=36+Math.sqrt(s.power)*3,top=-radius-7.5,height=Y+top-4;
-   box(mount,'inner',radius*2+18,7,116,0,-Y-6.5,0);
-   box(mount,'paint',radius*2+8,7,103,0,top-3.5,0);
-   for(const side of [-1,1]){
-     box(mount,'paint',6,height,84,side*(radius-7),-Y-3+height/2,0);
-     box(mount,'blue',radius*2-14,height,5,0,-Y-3+height/2,side*34);
-     for(const v of [-1,1]){
-       const foot=group(mount,side*(radius-2),-Y-3,v*49);
-       foot.rotation.x=-PI/2;bolt(foot,0,0,0,4);
-     }
-   }
-   box(mount,'inner',4,height,76,0,-Y-3+height/2,0);
-   base.userData.mountName='motorStand';mount.name='motorStand';
+   const W=max-min,X=(max+min)/2,D=s.span+20,Y=Math.max(margin(1),margin(2),76,(c.input.D||0)/2+6,c.dual?c.gears[2].r+s.m1+19:0),base=part('base'),lid=split(part('lid'),0,2*Y+120,0);
+   stand(base,Y);
    for(const [g,sign] of [[base,-1],[lid,1]]){
      const y=sign*(Y-10)/2;
      box(g,'paint',W,10,D,X,sign*(Y-5),0);
@@ -236,7 +222,7 @@ function createBench(host,onPick){
  }
 
   function clear(g){
-    g.traverse(o=>{if(!o.geometry?.userData.reference)o.geometry?.dispose();if(o.isLine)o.material.dispose()});g.clear();
+    g.traverse(o=>{if(!o.geometry?.userData.reference)o.geometry?.dispose();if(o.isInstancedMesh)o.dispose();if(o.isLine)o.material.dispose()});g.clear();
   }
   function helpers(){
     clear(axis);
@@ -266,25 +252,26 @@ function createBench(host,onPick){
   }
   function pose(){
     // 轴的安装零位独立于齿槽相位。用总装图的齿顶相位计算啮合零位。
-    const mid=(c.dual&&c.right)?angle/c.i1:-angle/(c.dual?c.i1:c.ratio);
-    const out=((c.dual&&c.right)?-1:1)*angle/c.ratio;
+    const input=angle/c.input.ratio;
+    moveInput(angle);
+    const mid=(c.dual&&c.right)?input/c.i1:-input/(c.dual?c.i1:c.ratio);
+    const out=((c.dual&&c.right)?-1:1)*input/c.ratio;
     const phase=(c.dual&&c.right)?Machines.cadPose.slice():[0,0,0,0];
     if((c.dual&&c.right)&&solo.startsWith('seat'))phase[+solo[4]]=[0,-2.122,-2.619,1.425][+solo[4]];
     for(const {g,j,k} of rotors){
-      const a=k*((j===1?angle:j===2?mid:out)+phase[j]);
+      if(j===0||j===4){g.rotation.z=j===0?angle:input;continue}
+      const a=k*((j===1?input:j===2?mid:out)+phase[j]);
       if((c.dual&&c.right)&&j===1)g.rotation.x=a;else g.rotation.z=a;
     }
   }
   function visible(){
     for(const [id,g] of Object.entries(nodes)){
-      g.visible=solo.startsWith('seat')?(id==='s'+solo[4]||id==='k'+solo[4]&&s.installed.includes(id)):solo?id===solo:s.installed.includes(id)&&
+      g.visible=detailIds?detailIds.includes(id)&&s.installed.includes(id):solo.startsWith('seat')?(id==='s'+solo[4]||id==='k'+solo[4]&&s.installed.includes(id)):solo?id===solo:s.installed.includes(id)&&
         (cut==='all'||(cut==='open'&&id!=='lid'&&id!=='bolts')||(cut==='train'&&!['lid','base','cap','bolts','aux'].includes(id)));
     }
-    if(!(c.dual&&c.right)){
-      const stand=nodes.base.getObjectByName('motorStand');
-      stand.visible=s.installed.includes('motor')&&!solo;
-      stand.position.z=-s.span/2-181-210*(solo?0:explode);
-    }
+    const mount=nodes.base.getObjectByName('motorStand');
+    mount.visible=s.installed.includes('motor')&&!solo;
+    mount.position[c.dual&&c.right?'x':'z']=-330*(solo?0:explode);
     // 分层展开。箱座先下移，避免齿轮沿轴向展开时切过箱壁。
     const amount=solo?0:explode,drop=(40-floor.userData.rest)*Math.min(1,amount*1.65);
     nodes.base.position.y=-drop;
@@ -298,9 +285,9 @@ function createBench(host,onPick){
     }
     for(const m of Object.values(mats)){
       const id=m.userData.id,err=c.issues.some(i=>i.level==='stop'&&i.id===id);
-      m.emissive.set(err?0x9e2418:active===id?0x073962:0x000000);
+      m.emissive.set(err?0x9e2418:studyIds.includes(id)?0x164e88:active===id?0x073962:0x000000);
     }
-    floor.visible=!solo;grid.visible=!solo;axis.visible=dim&&!solo;invalidate();
+    floor.visible=!solo&&!detailIds;grid.visible=floor.visible;axis.visible=dim&&!solo&&!detailIds;invalidate();
   }
   function cameraPose(){
     const aspect=width/height,hy=extent/zoom/2;
@@ -308,13 +295,13 @@ function createBench(host,onPick){
     camera.position.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(2600).add(focus);
     camera.lookAt(focus);camera.updateProjectionMatrix();camera.updateMatrixWorld();invalidate();
   }
-  function fit(){
+  function fit(detail=detailIds){
     world.updateMatrixWorld(true);focus.copy(center);cameraPose();
     const bounds=new T.Box3(),p=V();
     world.traverseVisible(o=>{
-      if(!o.isMesh)return;
+      if(!o.isMesh||detail&&!detail.includes(o.userData.id))return;
       if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();
-      const b=o.geometry.boundingBox;
+      const b=o.isInstancedMesh&&o.boundingBox||o.geometry.boundingBox;
       for(let i=0;i<8;i++){
         p.set(i&1?b.min.x:b.max.x,i&2?b.min.y:b.max.y,i&4?b.min.z:b.max.z);
         bounds.expandByPoint(p.applyMatrix4(o.matrixWorld).applyMatrix4(camera.matrixWorldInverse));
@@ -338,19 +325,23 @@ function createBench(host,onPick){
   new ResizeObserver(resize).observe(host);resize();
   function rebuild(state,calc,reset=false){
     playing=false;angle=0;
+    if(reset)detailIds=null;
     if(s?.mode!==state.mode){solo='';angle=0;for(const id of Object.keys(thumbs))delete thumbs[id]}
-    s=calc.dual?{...state,span:180,d1:20,style:'web',joint:'pin'}:state;c=calc;
+    if(s?.midKey!==state.midKey){delete thumbs.k2;delete thumbs.s2}
+    if(!s||s.input!==state.input||s.joint!==state.joint||!calc.input.direct)delete thumbs.coupling;
+    s=calc.dual?{...state,span:180,d1:20,style:'web'}:state;c=calc;
     if(world){scene.remove(world);clear(world)}
     pieces=[];nodes={};rotors=[];world=new T.Group();scene.add(world);
-    const ops={part,group,split,spin,mesh,gear,cyl,ring,box};
+    const ops={part,group,split,spin,mesh,gear,cyl,ring,box,bolt};
     if((c.dual&&c.right)){
-      Machines.cad(s,c,ops);
+      Machines.cad(s,c,ops);stand(nodes.base,191);
       center.set(-30,-10,25);floor.userData.rest=-201;
     }else{
-      drive();
+
       if(c.dual)Machines.parallel(s,c,ops);else{shaftSet(1);shaftSet(2)}
       housing();
     }
+    moveInput=inputDrive(s,c,ops);
     pose();helpers();visible();
     if(reset)view('iso');else fit();
   }
@@ -404,9 +395,20 @@ function createBench(host,onPick){
   };
   function scale(f){zoom=T.MathUtils.clamp(zoom*f,.23,10);cameraPose()}
   canvas.onwheel=e=>{e.preventDefault();scale(Math.exp(-e.deltaY*.0013))};
-  return {rebuild,view,fit,scale,thumbnail,
-    select(id){active=id;visible()},
+  function exitDetail(){
+    if(!detailIds)return;
+    detailIds=null;visible();view('iso');
+  }
+  return {rebuild,view,fit,scale,thumbnail,exitDetail,get detailActive(){return !!detailIds},matchesDetail(ids){return detailIds?.some(id=>ids.includes(id))},
+    detail(ids){
+      detailIds=ids;studyIds=ids;
+      if(ids[0][0]==='s'){yaw=c.dual&&c.right&&ids[0]==='s1'?-.15:-1.22;pitch=.6}
+      visible();fit();
+    },
+    select(id){if(id)exitDetail();active=id;studyIds=[];visible()},
+    focusParts(ids){if(studyIds.join()===ids.join())return;studyIds=ids;visible()},
     show(mode,id,amount,guide){
+      if(mode!==cut||id||amount||detailIds?.some(k=>!s.installed.includes(k)))exitDetail();
       const entering=id.startsWith('seat')&&solo!==id;
       cut=mode;solo=id;explode=amount;dim=guide;
       if(entering){

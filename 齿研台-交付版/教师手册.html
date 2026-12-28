@@ -1,17 +1,17 @@
 <!doctype html>
 <html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>齿研台 2.0 | 教师手册</title>
+<title>齿研台 3.0 | 教师手册</title>
 <style>
 *{box-sizing:border-box}body{font:16px/1.8 "Microsoft YaHei",sans-serif;color:#20354f;max-width:920px;padding:36px 26px 60px;margin:auto}header{border-bottom:3px solid #1660c8;padding-bottom:18px}small,footer{font-size:14px;color:#536780}h1{font-size:28px;margin:4px 0 14px}h2{font-size:20px;margin:30px 0 12px}h3{font-size:16px;margin:18px 0 4px;color:#1755a5}p{margin:6px 0 12px}a{color:#145ab8}a.open{background:#155ccc;padding:10px 14px;border-radius:8px;color:white;text-decoration:none;display:inline-block}table{width:100%;border-collapse:collapse;text-align:left;font-size:14px}th,td{border-bottom:1px solid #d6e1ed;padding:9px;vertical-align:top}th,.call{background:#edf4fe}td:first-child{min-width:105px;font-weight:bold}.call{padding:12px 16px;border-radius:8px}ol,ul{padding-left:22px}li{margin:6px 0}section{break-inside:avoid}footer{border-top:1px solid #d6e1ed;padding-top:12px;margin-top:24px}@media print{body{padding:0}.open{display:none!important}h2,h3{break-after:avoid}tr{break-inside:avoid}a{color:inherit}}
 </style>
-<header><small>机械设计课程实验　/　齿研台 2.0</small><h1>减速器教学沙盘</h1><p>建议用一节课完成从认识整机、选择齿轮到检查装配的练习。学生交付可回放的设计方案和带图报告。</p><a class="open" href="齿研台.html">打开教学沙盘</a></header>
+<header><small>机械设计课程实验　/　齿研台 3.0</small><h1>减速器教学沙盘</h1><p>建议用一节课完成从认识整机、选择齿轮到检查装配的练习。学生交付可回放的设计方案和带图报告。</p><a class="open" href="齿研台.html">打开教学沙盘</a></header>
 <h2>课前准备</h2>
 <p>解压全部文件，在 Windows 上用近期版本的 Edge 或 Chrome 打开「齿研台.html」。三维显示需要浏览器支持 WebGL，建议屏幕分辨率至少 1280 × 720。按 F11 可全屏。无需安装 CAD、启动服务器或连接网络。</p>
 <p>打开后应看到蓝色开盖箱体、金色从动轮和电机。点击「试转」，检查两轮是否反向转动。若显示 WebGL 不可用，请检查浏览器硬件加速和显卡驱动，或更换支持 WebGL 的教室电脑。</p>
 <h2>同一工作台，三种机型</h2>
 <table><thead><tr><th>页面顶部入口</th><th>设计对象</th><th>可调整的内容</th></tr></thead><tbody>
 <tr><td>一级直齿</td><td>两根平行轴，14 组组件</td><td>轮径与齿数、轴颈、轴承、平键、轴距、支承跨距与偏载。</td></tr>
-<tr><td>二级锥齿—斜齿</td><td>原总装图 91 个零件，归为 18 组。输入轴和中间轴垂直，后两轴平行。</td><td>固定原装高速级与箱体，选配末级斜齿轮，改变旋向、螺旋角、齿数和法向模数。</td></tr>
+<tr><td>二级锥齿—斜齿</td><td>以原总装图 91 个零件为基础，配上电机和输入组件，共 20 组。输入轴和中间轴垂直，后两轴平行。</td><td>固定原装高速级与箱体，选配末级斜齿轮，改变旋向、螺旋角、齿数和法向模数。</td></tr>
 <tr><td>二级展开式</td><td>三根平行轴，19 组组件。两对直齿轮轴向错开。</td><td>改变两级模数与齿数。轴距、支承与教学箱体联动，观察中间轴转矩。</td></tr>
 </tbody></table>
 <p>直接点击顶部机型可切换。各机型保留当前窗口中的编辑进度。「新建」会从初始状态开始。要长期保留多个方案，请分别保存 JSON。旧版一级方案仍可打开。</p>
@@ -28,7 +28,7 @@
 <table><tbody>
 <tr><td>观察</td><td>左键拖动旋转，右键拖动平移，滚轮缩放。双击回到轴测视图。点模型或装配树选中零件，再点「单件观察」。</td></tr>
 <tr><td>拆装</td><td>开盖只改变可见性。拆下会改变清单。把零件库中的组件拖到装配区，或选中后点击「装入」。每个组件有预设工位，再次选择可更换规格。</td></tr>
-<tr><td>换型</td><td>右侧参数页输入数值，按回车提交。改变轴颈后，轮座和轮孔随之变化。轴承和平键可以分别重选，也可以在全部参数中匹配。</td></tr>
+<tr><td>换型</td><td>右侧课程设计页输入数值，按回车提交。改变轴颈后，轮座和轮孔随之变化。轴承和平键可以分别重选，也可以在「轴系」中匹配。</td></tr>
 <tr><td>试转</td><td>空格控制启停。支持单步、反向、复位。演示转速控制播放速度，底部转速和转矩按设计工况计算。试转会收回爆炸视图。</td></tr>
 <tr><td>比较</td><td>点「对比」，标记当前方案为基准。回到工作台改变参数，再点「对比」。本次基准仅在当前窗口有效。</td></tr>
 <tr><td>文件</td><td>Ctrl+Z 撤销，Ctrl+Y 重做，Ctrl+S 保存 JSON。点击「打开」选取文件。浏览器允许时暂存最近修改，刷新后先点「恢复上次」。跨电脑请使用下载的 JSON。</td></tr>
@@ -42,7 +42,7 @@
 <section><h3>02　四处装配错误</h3>
 <ol><li>输出平键缺失。装入平键，恢复轮毂与轴的周向连接。</li><li>从动轮模数 2.5 mm，与主动轮不一致。将其改为 3 mm。</li><li>输入轮座直径为 25 mm。按参考表改用 8 × 7 mm 的平键截面。</li><li>输出轴颈直径为 30 mm。6205 的孔径只有 25 mm。换用 6206 后复查。</li></ol></section>
 <section><h3>03　偏载与寿命</h3>
-<p>功率 7.5 kW，跨距 126 mm，偏移 +20 mm。先标记基准，再从「二维图」打开「受力与弯矩图」。把偏移改为 0，应用到模型并对比。输入侧较短理论寿命由约 7,037 h 提升到 16,091 h。此时仍有轴和键的应力警告。鼓励学生继续增大轴径、重配轴承和平键，解释调整的代价。</p></section>
+<p>功率 7.5 kW，跨距 126 mm，偏移 +20 mm。先标记基准，再从「二维图」打开「受力与弯矩图」。把偏移改为 0，应用到模型并对比。输入侧较短理论寿命由约 7,474 h 提升到 17,091 h。此时仍有轴和键的应力警告。鼓励学生继续增大轴径、重配轴承和平键，解释调整的代价。</p></section>
 <section><h3>04　定轴距参考方案</h3>
 <p>导入后核对 25 / 75 齿、150 mm、480 r/min。此例可作方案对比基准。允许学生提交其他满足任务条件的方案。</p></section>
 <section><h3>05　二级锥齿—斜齿减速器</h3>
@@ -53,21 +53,34 @@
 <section><h3>06　二级展开式减速器</h3>
 <p>原方案 20 / 60 齿、20 / 80 齿，输入 1440 r/min，总传动比 12，输出 120 r/min。把高速大轮改为 80 齿，低速大轮改为 60 齿。总传动比与输出转速不变，中间轴由 480 降至 360 r/min，转矩增大。此时高速大轮与输出轴发生空间冲突，系统会阻止试转。保留这组齿数，把低速级模数从 3 mm 提高到 4 mm，末级轴距从 120 mm 增至 160 mm，消除该冲突。用「对比」解释传动比分配对布局和转矩的影响。</p>
 <p>两种二级案例都能通过全部参数底部的「从空台装配」清空工位，再从零件库拖入组件。校核页、二维图和报告记录三轴转速与转矩、齿轮受力、齿根弯曲估算和轴颈纯扭转应力。</p></section>
+<h2>连续完成课程设计</h2>
+<p>在右侧「课程设计」从上往下填写。顶部六个按钮可在同一栏定位。输入后按回车或离开输入框，计算结果和三维模型同步更新。「局部观察」只显示正在设计的组件，双击模型或点「退出局部」恢复传动链。</p>
+<ol>
+<li>工况。填写负载所需功率、目标转速、允许误差和电机转速。初选电机功率为所需负载功率除以总效率，再向上取教学表中的功率档。按所选电机满载试算。载荷系数用于强度和寿命计算。</li>
+<li>输入。电动机可直联，也可用开口带或滚子链驱动减速器。三种组件共用一个工位。试换轮径、带根数、链轮齿数、节距与中心距。观察压轴力和输入轴寿命。带的滑动率只修正转速，传动效率已含滑动损耗。</li>
+<li>齿轮。总传动比由电机转速和目标转速确定。先除去输入级传动比，再在侧栏选配齿轮。按弯曲与接触两项估算模数下限。试用模数后复核轴距。原装锥齿轮固定，低速级斜齿轮可反算螺旋角。</li>
+<li>效率。输入组件、每级啮合和每对支承分别计一次效率。各轴转矩取本轴支承损失之后的功率。改变效率后回看电机功率和各轴载荷。</li>
+<li>轴系。复核轴径、轴承寿命、键挤压与剪切。一级可换轴承、轴径、平键及支点布局。二级保留配套轴径和轴承。案例 05 中间轴的原短键约 14 mm，宽 12 mm。按 A 型键有效长度 2 mm 试算会出现警告。在直联默认工况试换 22 mm，并对比槽长和应力。中间轴这段键槽按教学键长重新生成。</li>
+<li>复核。查看缺件、装配冲突和超限项。再检查润滑方式、轴向定位、密封和拆装空间。试转后填写选型理由，导出报告和方案。</li>
+</ol>
+<p class="call">课堂对比可用案例 05。原装直联输出约 147.69 r/min。换 20 / 30 齿链轮后约 98.46 r/min。换 90 / 135 mm 带轮并取滑动率 1.5% 后约 96.98 r/min。保留 148 r/min 目标，重新选配末级齿轮并复核平键。</p>
 <h2>自由装配与评价</h2>
 <p>建议先搭输入轴和输出轴，再装平键、齿轮及成对轴承，连接电机和联轴器，最后补齐下箱体、端盖、上箱盖和紧固件。此为课堂操作建议。沙盘允许任意顺序放入组件，不判定真实装拆路径。</p>
 <p>可按 100 分评价。传动方案与计算 30 分，选型依据 25 分，装配完整性 20 分，校核与改进 15 分，现象解释与报告 10 分。软件只给出检查结果，主观题由教师评阅。</p>
 <h2>如何理解计算和模型</h2>
 <p>一级案例按 20° 标准无变位外啮合直齿轮建模。轴距可固定，箱体其他尺寸随方案改变。轮座比轴颈大 5 mm，轴伸为轴颈直径的 0.8 倍。为本例设定的几何简化和余量规则，不应当作通用设计标准。</p>
-<p>按理想无损传动计算转矩。齿根采用 Lewis 弯曲估算，轴按纯扭转，A 型键按有效长度估算挤压应力。轴承按简支梁、纯径向集中载荷计算基本额定寿命。载荷系数、许用应力和寿命目标由教师指定。红色问题会阻止试转，橙色警告允许课堂演示。缺少箱体附件时只作开式运动示意。</p>
-<p>一级案例含键挤压及球轴承寿命估算。二级案例的轴承、轴、键按机型配套，不单独选型，不计算轴承寿命和键强度。各机型按固定工位拆装，键槽朝上是装配观察基准。原总装保持轮齿啮合相位，整机各轴的槽口接近正上方，隔离时以所选轴为准。轴承和滚动体的运动为示意。未进行任意几何碰撞、接触疲劳、轴弯扭疲劳、公差配合、润滑与热分析。结果只供教学，不能直接用于制造或设备选型。</p>
+<p>齿根用 Lewis 式。齿面按钢对钢节点线接触近似，锥齿取齿宽中点，斜齿作等效直齿筛查。轴按简支梁集中载荷估算。压轴力按有效拉力的 2 倍（带）或 1.2 倍（链）估算。支承反力、弯矩按各力贡献的绝对值叠加，不计轴向力引起的附加弯矩。滚子轴承试算 C 取 42、42、65 kN，等效载荷按最大支承反力加 1.5 倍轴向力幅值之和。未解预紧、内部派生力和配对载荷。载荷系数、许用应力和寿命目标由教师指定。红色问题会阻止试转，橙色警告允许课堂演示。缺少箱体附件时只作开式运动示意。</p>
+<p>转速、扭矩和强度按当前设计参数试算，缺件或装配冲突时禁止试转。带和链按平均速度演示。带长为理论值，未按产品系列取整。链轮、链节、轴伸连接和电机外形为教学示意。带的单根修正功率、链的许用拉力、联轴器额定转矩、效率、许用应力和寿命目标均为课堂输入，不代表厂商额定数据。各机型按固定工位拆装，键槽朝上是装配观察基准。原总装保持轮齿啮合相位，整机各轴的槽口接近正上方，隔离时以所选轴为准。轴承和滚动体的运动为示意。未进行任意几何碰撞、接触疲劳、轴弯扭疲劳、公差配合、润滑与热分析。结果只供教学，不能直接用于制造或设备选型。</p>
 <h2>资料索引</h2>
 <p>以下阅读链接需要联网。课堂运行不调用这些网站。不同厂商的额定载荷可能不同，表内数据只用于统一算例。</p>
 <ul>
+<li>输入选配可查 <a href="https://www.gates.com/content/dam/documents-library/catalogs/heavy-duty-vbelt-drive-design-manual-en.pdf">Gates 带传动设计手册</a>、<a href="https://www.renold.com/upload/renoldswitzerland/roller_chain_designer_guide.pdf">Renold 滚子链设计手册</a>。</li>
+<li>强度与寿命参考 <a href="https://khkgears.net/new/gear_knowledge/gear_technical_reference/gear-strength-and-gear-durability.html">KHK 齿轮强度与耐久性</a> 和 <a href="https://www.ntnglobal.com/tool/pdf/ecalc_manual_en.pdf">NTN 轴承计算手册</a>。沙盘采用简化公式。</li>
 <li>斜齿轮的法面与端面参数参阅 <a href="https://www.kggear.co.jp/en/wp-content/themes/bizvektor-global-edition/pdf/9.3_Calculation-for-the-Normal-standard-helical-gear_TechnicalData_KGSTOCKGEARS.pdf">KG 标准法向制斜齿轮计算</a>。锥齿轮结构参阅 <a href="https://khkgears.net/pdf/2025/bevel-gears.pdf">KHK 锥齿轮资料</a>。</li>
 <li>轴承尺寸与基本额定动载荷采用 <a href="https://eicac.co.uk/bearing-dimensions/">EICAC 深沟球轴承参考表</a>中的 60、62、63 系列，孔径 20～40 mm。</li>
 <li>基本额定寿命关系参考 <a href="https://www.ntnglobal.com/en/products/catalog/pdf/2400E_03.pdf">NTN Bearing Units Technical Data</a> 第 6 节。</li>
 <li>普通平键截面参考 <a href="https://eshop.boellhoff.de/out/media/pdf/DIN_6885_Stahl___en.pdf">Böllhoff DIN 6885 平键数据表</a>。长度为课堂可选值。</li>
 <li>齿轮结构可参阅 <a href="https://khkgears.net/pdf/2025/spur-gears.pdf">KHK 直齿轮技术资料</a>。齿形系数采用 <a href="https://www.vtuplanet.com/d.php?file=B.E+%28Engineering%29%2FMechanical+%28ME%29%2FSem+5%2FDesign+of+Machine+Elements+%28DME%29%2FNotes%2FSpur+Gear+For+I+P.pdf&amp;type=papers">DME Spur Gear</a> 第 25 页的 20° 全齿高近似式。</li>
 </ul>
-<footer>齿研台 2.0　三机型教学版　使用 Three.js，MIT 许可及版权声明已嵌入沙盘文件。</footer>
+<footer>齿研台 3.0　三机型教学版　使用 Three.js，MIT 许可及版权声明已嵌入沙盘文件。</footer>
 </html>

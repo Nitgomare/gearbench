@@ -4,21 +4,24 @@ const Dual=(()=>{
  const is=m=>m==='bevel'||m==='parallel';
  const names={bevel:'锥齿—斜齿二级',parallel:'展开式二级'};
  const common={s1:'输入轴',s2:'中间轴',s3:'输出轴',b1:'输入轴承组',b2:'中间轴承组',b3:'输出轴承组',k1:'输入平键组',k2:'中间平键组',k3:'输出平键',lid:'上箱盖',base:'下箱体',cap:'端盖与支座',bolts:'紧固件组'};
- const bevel={...common,g1:'小锥齿轮',g2:'大锥齿轮',g3:'小斜齿轮',g4:'大斜齿轮',aux:'润滑与密封件'};
+ const bevel={...common,motor:'电动机',coupling:'联轴器',g1:'小锥齿轮',g2:'大锥齿轮',g3:'小斜齿轮',g4:'大斜齿轮',aux:'润滑与密封件'};
  const parallel={...common,motor:'电动机',coupling:'联轴器',g1:'高速小齿轮',g2:'高速大齿轮',g3:'低速小齿轮',g4:'低速大齿轮'};
  function catalog(mode){
   const right=mode==='bevel',parts=right?bevel:parallel;
-  const groups=[['高速级',['g1','g2']],['低速级',['g3','g4']],['输入轴系',[...(right?[]:['motor','coupling']),'s1','k1','b1']],['中间轴系',['s2','k2','b2']],['输出轴系',['s3','k3','b3']],['箱体及附件',['base','lid','cap','bolts',...(right?['aux']:[])]]];
+  const groups=[['动力输入',['motor','coupling']],['高速级',['g1','g2']],['低速级',['g3','g4']],['输入轴系',['s1','k1','b1']],['中间轴系',['s2','k2','b2']],['输出轴系',['s3','k3','b3']],['箱体及附件',['base','lid','cap','bolts',...(right?['aux']:[])]]];
   return {parts,groups,ids:groups.flatMap(g=>g[1])};
  }
- const ranges={power:[.5,15],rpm:[100,3600],goal:[20,1500],tol:[0,20],z1:[18,36],z2:[40,84],z3:[18,36],z4:[45,100],beta:[0,30],factor:[1,3],tau:[10,100],bend:[40,400]};
- const choices={m1:[2.5,3,3.5,4],m2:[2.5,3,3.5,4],hand:[1,-1]};
+ const D=typeof module!=="undefined"?require("./design.js"):Design;
+ const ranges={...D.ranges,power:[.5,15],rpm:[100,3600],goal:[20,1500],tol:[0,20],z1:[18,36],z2:[40,84],z3:[18,36],z4:[45,100],beta:[0,30],factor:[1,3],tau:[10,100],bend:[40,400]};
+ const choices={...D.choices,midKey:[14,16,18,20,22,24],m1:[2.5,3,3.5,4],m2:[2.5,3,3.5,4],hand:[1,-1]};
  function initial(mode){
   const right=mode==='bevel';
-  return {mode,power:3,rpm:1440,goal:right?148:120,tol:2,z1:right?26:20,z2:right?65:60,z3:20,z4:right?78:80,
+  return {...D.defaults(mode),midKey:14,mode,power:3,rpm:1440,goal:right?148:120,tol:2,z1:right?26:20,z2:right?65:60,z3:20,z4:right?78:80,
    m1:3,m2:3,beta:right?11.48:0,hand:1,factor:1.3,tau:35,bend:150,installed:catalog(mode).ids.slice()};
  }
  function validate(s){
+    s={midKey:14,...D.upgrade(s)};
+    if(![s.teethA,s.teethB].every(Number.isInteger))throw Error("链轮齿数应为整数");
   if(!is(s.mode)||!Array.isArray(s.installed)||new Set(s.installed).size!==s.installed.length||s.installed.some(k=>!catalog(s.mode).ids.includes(k)))throw Error('工位与机型不符');
   for(const [key,[lo,hi]] of Object.entries(ranges)){
     const v=s[key];
@@ -31,7 +34,7 @@ const Dual=(()=>{
  }
  function compute(s){
   const right=s.mode==='bevel',cat=catalog(s.mode),{z1,z2,z3,z4,m1,m2}=s;
-  const i1=z2/z1,i2=z4/z3,ratio=i1*i2,T=9550*s.power/s.rpm,n=s.rpm/ratio,err=100*(n/s.goal-1);
+  const i1=z2/z1,i2=z4/z3,ratio=i1*i2,flow=D.flow(s,[i1,i2]),T=flow.axes[1].t,n=flow.axes[3].rpm,err=100*(n/s.goal-1);
   const original=right&&m2===3&&z3===20&&z4===78&&s.beta===11.48&&s.hand===1;
   const beta=(original||right&&s.beta===11.48?beta0:s.beta)*Math.PI/180;
   const cos=Math.cos(beta),alpha=Math.PI/9,delta=Math.atan(1/i1);
@@ -40,11 +43,11 @@ const Dual=(()=>{
   const axes=[null];
   const gears=[null],dia=right?[32,32,45]:[20,30,40],seat=right?[26,40,60]:[25,35,45];
   for(let j=1;j<=3;j++){
-    const i=[1,i1,ratio][j-1],t=T*i,d=dia[j-1];
+    const {t}=flow.axes[j],d=dia[j-1];
     const b=right?{id:j===3?'30209':'302/32',D:j===3?85:65,B:j===3?20.75:18.25}:Engine.bearings.find(b=>b.id===6200+d/5);
-    axes.push({rpm:s.rpm/i,t,d,b,seat:seat[j-1],tau:16000*t*s.factor/(Math.PI*d**3)});
+    axes.push({...flow.axes[j],d,b,seat:seat[j-1],tau:16000*t*s.factor/(Math.PI*d**3)});
   }
-  const ft1=2000*T/(m1*z1*(right?1-w1/(2*R):1)),ft2=2000*T*i1*cos/(m2*z3);
+  const ft1=2000*T/(m1*z1*(right?1-w1/(2*R):1)),ft2=2000*axes[2].t*cos/(m2*z3);
   for(let j=1;j<=4;j++){
     const high=j<3,cone=high&&right,shaft=[1,2,2,3][j-1],z=s['z'+j],m=high?m1:m2,w=high?w1:w2;
     const r=m*z/2/(high?1:cos),ft=high?ft1:ft2,angle=j===1?delta:Math.PI/2-delta;
@@ -74,17 +77,18 @@ const Dual=(()=>{
   for(let j=1;j<=3;j++)if(axes[j].tau>s.tau)issue('s'+j,cat.parts['s'+j]+'扭转应力偏高','本案例轴颈固定，请调整传动分配或工况。','warn');
   if(Math.abs(err)>s.tol+1e-7)issue('g4','输出转速超差','目标 '+s.goal+' r/min，试算 '+Engine.fmt(n)+' r/min。','warn');
   const stop=issues.filter(i=>i.level==='stop').length,warn=issues.filter(i=>i.level==='warn').length;
-  return {dual:true,right,original,i1,i2,axes,gears,issues,stop,warn,complete:!issues.length,ratio,n,T,err,a,nominal,a1,R,w1,w2,beta,delta,ft1,ft2};
+  return D.finish(s,{dual:true,right,original,i1,i2,axes,gears,issues,stop,warn,complete:!issues.length,ratio,n,T,err,a,nominal,a1,R,w1,w2,beta,delta,ft1,ft2},flow);
  }
  function spec(s,c,id){
   const j=Number(id[1]),u=c.gears[j];
   if(/^g\d$/.test(id))return u.z+' 齿 / '+(u.helix?(u.helix>0?'右旋':'左旋')+' '+s.beta+'°':'m '+u.m);
   if(/^s\d$/.test(id))return '轴颈 Ø'+c.axes[j].d+' mm';
   if(/^b\d$/.test(id))return c.axes[j].b.id+' × 2';
-  if(/^k\d$/.test(id))return c.right?['8 × 7','12 × 8','18 × 11'][j-1]+' mm':['8 × 7','10 × 8','14 × 9'][j-1]+' mm';
-  return {motor:s.power+' kW',coupling:'弹性柱销式',base:'末级 '+Engine.fmt(c.a)+' mm',lid:'剖分式箱盖',bolts:'箱体连接',cap:'轴承定位',aux:'通气、油标与放油'}[id];
+  if(/^k\d$/.test(id))return [c.axes[j].kw,c.axes[j].kh,c.right?['32 / 36',s.midKey+' / 40',50][j-1]:j===2?'28 / 36':c.axes[j].len].join(' × ')+' mm';
+  return {motor:s.power+' kW / '+s.rpm+' r/min',coupling:c.input.spec,base:'末级 '+Engine.fmt(c.a)+' mm',lid:'剖分式箱盖',bolts:'箱体连接',cap:'轴承定位',aux:'通气、油标与放油'}[id];
  }
  function candidates(s){
+   const inputRPM=D.drive(s).rpm;
   const out=[],right=s.mode==='bevel';
   const high=right?[[26,65]]:[...new Map([[s.z1,s.z2],[20,50],[20,60],[20,64],[18,63],[20,80]].map(p=>[p.join('/'),p])).values()];
   for(const [z1,z2] of high)for(const m2 of choices.m2)for(let z3=18;z3<=36;z3++){
@@ -93,7 +97,7 @@ const Dual=(()=>{
     for(let z4=Math.max(min,45);z4<=Math.min(100,max);z4++){
       const beta=right?+((Math.acos(Math.min(1,m2*(z3+z4)/300))*180/Math.PI).toFixed(2)):0;
       const patch={z1,z2,z3,z4,m2,beta};
-      const err=Math.abs(s.rpm*z1/z2*z3/z4/s.goal-1)*100;
+      const err=Math.abs(inputRPM*z1/z2*z3/z4/s.goal-1)*100;
       if(err>s.tol+1e-7||right&&beta===0)continue;
       const c=compute({...s,...patch,installed:catalog(s.mode).ids});
       if(c.stop)continue;
