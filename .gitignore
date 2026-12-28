@@ -10,4 +10,10 @@
 !/验收/*.js
 !/CHANGELOG.md
 !/齿研台-*.zip
+!/README.md
+!/LICENSE
+!/docs/
+/docs/*
+!/docs/手动使用Git.md
+!/docs/下置蜗杆.png
 
