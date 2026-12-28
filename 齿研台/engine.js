@@ -75,7 +75,7 @@ const Engine = (() => {
     if(s.mode==='task'&&(!s.fixed||s.a!==150||s.goal!==480||s.rpm!==1440||s.tol>2||s.input!=='direct'))
       add('base','偏离任务条件','练习要求轴距 150 mm、输入 1440 r/min、目标 480 r/min，偏差不超过 2%。','warn',{fixed:true,a:150,rpm:1440,goal:480,tol:2,input:'direct'});
     const stop=issues.filter(i=>i.level==='stop').length, warn=issues.filter(i=>i.level==='warn').length;
-    return D.finish(s,{axes,ratio,n,T,err,nominal,a,ft,fr,left,right,issues,stop,warn,complete:!issues.length},flow);
+    return D.finish(s,{axes,ratio,n,T,err,nominal,a,ft,fr,left,right,issues,stop,warn,complete:!issues.length},flow,choices);
   }
   function fmt(n,p=2){return Number(n.toFixed(p)).toLocaleString('zh-CN',{maximumFractionDigits:p})}
   function spec(s,c,id){

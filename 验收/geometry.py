@@ -97,12 +97,13 @@ with sync_playwright() as p:
         }""",input_mode)
         assert all(abs(x-.78539816)<1e-6 for x in measured),measured
     if model=='bevel':
-        for size in [14,22,24]:
+        for size in [14,22,24,25]:
             depths=page.evaluate("""midKey=>{
                change({midKey});bench.reset();
                const {depths}=inspectModel();
-               return [0,9,11.5].map(delta=>depths('s2',0,38+delta)[0]);
+               return [0,9,11.5,12.2,-12.2,12.7].map(delta=>depths('s2',0,38+delta)[0]);
             }""",size)
             print('short key seat',size,depths)
-            assert depths[0]<16 and (depths[1]<16)==(size>18) and (depths[2]<16)==(size==24)
+            assert depths[0]<16 and (depths[1]<16)==(size>18) and (depths[2]<16)==(size>=24)
+            assert all((y<16)==(size==25) for y in depths[3:5]) and depths[5]>15.8
  print('Geometry PASS')

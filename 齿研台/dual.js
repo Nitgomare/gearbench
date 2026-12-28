@@ -13,7 +13,7 @@ const Dual=(()=>{
  }
  const D=typeof module!=="undefined"?require("./design.js"):Design;
  const ranges={...D.ranges,power:[.5,15],rpm:[100,3600],goal:[20,1500],tol:[0,20],z1:[18,36],z2:[40,84],z3:[18,36],z4:[45,100],beta:[0,30],factor:[1,3],tau:[10,100],bend:[40,400]};
- const choices={...D.choices,midKey:[14,16,18,20,22,24],m1:[2.5,3,3.5,4],m2:[2.5,3,3.5,4],hand:[1,-1]};
+ const choices={...D.choices,midKey:[14,16,18,20,22,24,D.midSeat.width],m1:[2.5,3,3.5,4],m2:[2.5,3,3.5,4],hand:[1,-1]};
  function initial(mode){
   const right=mode==='bevel';
   return {...D.defaults(mode),midKey:14,mode,power:3,rpm:1440,goal:right?148:120,tol:2,z1:right?26:20,z2:right?65:60,z3:20,z4:right?78:80,
@@ -77,7 +77,7 @@ const Dual=(()=>{
   for(let j=1;j<=3;j++)if(axes[j].tau>s.tau)issue('s'+j,cat.parts['s'+j]+'扭转应力偏高','本案例轴颈固定，请调整传动分配或工况。','warn');
   if(Math.abs(err)>s.tol+1e-7)issue('g4','输出转速超差','目标 '+s.goal+' r/min，试算 '+Engine.fmt(n)+' r/min。','warn');
   const stop=issues.filter(i=>i.level==='stop').length,warn=issues.filter(i=>i.level==='warn').length;
-  return D.finish(s,{dual:true,right,original,i1,i2,axes,gears,issues,stop,warn,complete:!issues.length,ratio,n,T,err,a,nominal,a1,R,w1,w2,beta,delta,ft1,ft2},flow);
+  return D.finish(s,{dual:true,right,original,i1,i2,axes,gears,issues,stop,warn,complete:!issues.length,ratio,n,T,err,a,nominal,a1,R,w1,w2,beta,delta,ft1,ft2},flow,choices);
  }
  function spec(s,c,id){
   const j=Number(id[1]),u=c.gears[j];

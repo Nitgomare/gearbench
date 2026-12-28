@@ -2,6 +2,26 @@ const assert=require('node:assert/strict');
 global.Engine=require('../齿研台/engine.js');
 const Dual=require('../齿研台/dual.js'),D=require('../齿研台/design.js');
 const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-7,[a,b].join(' != '));
+// 20/30 齿链轮和 27/70 齿末级。24 mm 超限，25 mm 刚好用满轴段。
+const chain={...Dual.initial('bevel'),input:'chain',z3:27,z4:70,beta:14.07,midKey:24};
+const before=Dual.compute(chain);
+close(before.axes[2].minKey,24.1679415);
+assert.equal(before.issues.length,1);
+assert.deepEqual(before.issues[0].patch,{midKey:25});
+const fitted=Dual.compute(Dual.validate({...chain,...before.issues[0].patch}));
+close(fitted.axes[2].pressure,84.239595);
+assert.ok(fitted.complete);
+assert.throws(()=>Dual.validate({...chain,midKey:26}));
+for(const power of [0.5,1,1.5,2,2.5,3,3.2,3.5,5,15]){
+ const test={...chain,power,midKey:14};
+ const c=Dual.compute(test),q=c.issues.find(x=>x.id==='k2');
+ const first=Dual.choices.midKey.find(length=>length>=c.axes[2].minKey);
+ if(first===14)assert.ok(!q);
+ else if(first){
+   assert.equal(q.patch.midKey,first);
+   assert.ok(!Dual.compute(Dual.validate({...test,...q.patch})).issues.some(x=>x.id==='k2'));
+ }else assert.ok(!q.patch&&q.msg.includes('最长可装 25 mm'));
+}
 for(const mode of ['demo','bevel','parallel']){
  const E=mode==='demo'?Engine:Dual,base=E.initial(mode);
  const old={...base};

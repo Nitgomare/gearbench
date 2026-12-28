@@ -49,11 +49,16 @@ function gearSection(i){
   compareLimit('最大齿根弯曲',a.sigma,s.bend,'MPa')+compareLimit('齿面接触估算',a.contact,s.contact,'MPa')+
   kv('节圆线速度',f(a.speed),'m/s')+reveal('本级受力与弯曲计算',gearTheory(i),'gear'+i)+'</div>';
 }
+function midKeyControl(){
+ const i=c.issues.findIndex(q=>q.id==='k2'&&q.level==='warn'),q=c.issues[i];
+ const note=s.midKey===Design.midSeat.width?'已用满轴段，未留轴向余量。':'更换键长时，轴上键槽同步调整。';
+ return field('midKey')+(q?.patch?btn('fix:'+i,'采用 '+q.patch.midKey+' mm 平键','','on full'):tip(q?.msg||note));
+}
 function axisSection(a,j){
  return '<div class="axisCard" data-focus="s'+j+' b'+j+' k'+j+'"><div class="caption"><h3>'+parts['s'+j]+'</h3>'+zoomButton('s'+j+',b'+j+',k'+j)+'</div>'+
- (c.dual?kv('轴颈 / 轴承','Ø'+a.d+' / '+a.b.id)+kv('控制键尺寸',[a.kw,a.kh,a.len].join(' × '),'mm')+(c.right&&j===2?field('midKey')+tip('原键长 14 mm。更换时同步调整轴上键槽。'):''):
+ (c.dual?kv('轴颈 / 轴承','Ø'+a.d+' / '+a.b.id)+kv('控制键尺寸',[a.kw,a.kh,a.len].join(' × '),'mm')+(c.right&&j===2?midKeyControl():''):
  field('d'+j)+field('b'+j,'轴承')+field('k'+j,'键宽 × 键高')+field('l'+j,'键长'))+
- kv('键长下限估算',f(a.minKey),'mm',a.minKey>a.len)+kv('轴径下限估算',f(a.minDia),'mm',a.minDia>a.d)+kv('最大弯矩估算',f(a.moment),'N·m')+
+ kv('键长下限估算',f(a.keyLower),'mm',a.keyShort)+kv('轴径下限估算',f(a.minDia),'mm',a.minDia>a.d)+kv('最大弯矩估算',f(a.moment),'N·m')+
  compareLimit('扭转切应力',a.tau,s.tau,'MPa')+compareLimit('弯扭等效应力',a.stress,s.combined,'MPa')+
  compareLimit('键挤压',a.pressure,s.press,'MPa')+compareLimit('键剪切',a.shear,s.shear,'MPa')+
  kv('支反力上界',f(a.Ra,0)+' / '+f(a.Rb,0),'N')+kv('额定动载荷 C',a.C,'kN')+kv('等效动载荷',f(a.equiv,0),'N')+

@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>齿研台 3.0 | 教师手册</title>
+<title>齿研台 3.0.1 | 教师手册</title>
 <style>
 *{box-sizing:border-box}body{font:16px/1.8 "Microsoft YaHei",sans-serif;color:#20354f;max-width:920px;padding:36px 26px 60px;margin:auto}header{border-bottom:3px solid #1660c8;padding-bottom:18px}small,footer{font-size:14px;color:#536780}h1{font-size:28px;margin:4px 0 14px}h2{font-size:20px;margin:30px 0 12px}h3{font-size:16px;margin:18px 0 4px;color:#1755a5}p{margin:6px 0 12px}a{color:#145ab8}a.open{background:#155ccc;padding:10px 14px;border-radius:8px;color:white;text-decoration:none;display:inline-block}table{width:100%;border-collapse:collapse;text-align:left;font-size:14px}th,td{border-bottom:1px solid #d6e1ed;padding:9px;vertical-align:top}th,.call{background:#edf4fe}td:first-child{min-width:105px;font-weight:bold}.call{padding:12px 16px;border-radius:8px}ol,ul{padding-left:22px}li{margin:6px 0}section{break-inside:avoid}footer{border-top:1px solid #d6e1ed;padding-top:12px;margin-top:24px}@media print{body{padding:0}.open{display:none!important}h2,h3{break-after:avoid}tr{break-inside:avoid}a{color:inherit}}
 </style>
-<header><small>机械设计课程实验　/　齿研台 3.0</small><h1>减速器教学沙盘</h1><p>建议用一节课完成从认识整机、选择齿轮到检查装配的练习。学生交付可回放的设计方案和带图报告。</p><a class="open" href="齿研台.html">打开教学沙盘</a></header>
+<header><small>机械设计课程实验　/　齿研台 3.0.1</small><h1>减速器教学沙盘</h1><p>建议用一节课完成从认识整机、选择齿轮到检查装配的练习。学生交付可回放的设计方案和带图报告。</p><a class="open" href="齿研台.html">打开教学沙盘</a></header>
 <h2>课前准备</h2>
 <p>解压全部文件，在 Windows 上用近期版本的 Edge 或 Chrome 打开「齿研台.html」。三维显示需要浏览器支持 WebGL，建议屏幕分辨率至少 1280 × 720。按 F11 可全屏。无需安装 CAD、启动服务器或连接网络。</p>
 <p>打开后应看到蓝色开盖箱体、金色从动轮和电机。点击「试转」，检查两轮是否反向转动。若显示 WebGL 不可用，请检查浏览器硬件加速和显卡驱动，或更换支持 WebGL 的教室电脑。</p>
@@ -60,7 +60,7 @@
 <li>输入。电动机可直联，也可用开口带或滚子链驱动减速器。三种组件共用一个工位。试换轮径、带根数、链轮齿数、节距与中心距。观察压轴力和输入轴寿命。带的滑动率只修正转速，传动效率已含滑动损耗。</li>
 <li>齿轮。总传动比由电机转速和目标转速确定。先除去输入级传动比，再在侧栏选配齿轮。按弯曲与接触两项估算模数下限。试用模数后复核轴距。原装锥齿轮固定，低速级斜齿轮可反算螺旋角。</li>
 <li>效率。输入组件、每级啮合和每对支承分别计一次效率。各轴转矩取本轴支承损失之后的功率。改变效率后回看电机功率和各轴载荷。</li>
-<li>轴系。复核轴径、轴承寿命、键挤压与剪切。一级可换轴承、轴径、平键及支点布局。二级保留配套轴径和轴承。案例 05 中间轴的原短键约 14 mm，宽 12 mm。按 A 型键有效长度 2 mm 试算会出现警告。在直联默认工况试换 22 mm，并对比槽长和应力。中间轴这段键槽按教学键长重新生成。</li>
+<li>轴系。复核轴径、轴承寿命、键挤压与剪切。一级可换轴承、轴径、平键及支点布局。二级保留配套轴径和轴承。案例 05 中间轴的原短键约 14 mm，宽 12 mm。按 A 型键有效长度 2 mm 试算会出现警告。在直联默认工况试换 22 mm，并对比槽长和应力。中间轴这段键槽按教学键长重新生成。采用 20 / 30 齿链轮时，默认载荷下计算下限约 24.17 mm，可试换 25 mm。该长度用满整个轴段，未留加工或装配余量。若现有键长都不够，需调整传动分配或重新设计轴系。</li>
 <li>复核。查看缺件、装配冲突和超限项。再检查润滑方式、轴向定位、密封和拆装空间。试转后填写选型理由，导出报告和方案。</li>
 </ol>
 <p class="call">课堂对比可用案例 05。原装直联输出约 147.69 r/min。换 20 / 30 齿链轮后约 98.46 r/min。换 90 / 135 mm 带轮并取滑动率 1.5% 后约 96.98 r/min。保留 148 r/min 目标，重新选配末级齿轮并复核平键。</p>
@@ -82,5 +82,5 @@
 <li>普通平键截面参考 <a href="https://eshop.boellhoff.de/out/media/pdf/DIN_6885_Stahl___en.pdf">Böllhoff DIN 6885 平键数据表</a>。长度为课堂可选值。</li>
 <li>齿轮结构可参阅 <a href="https://khkgears.net/pdf/2025/spur-gears.pdf">KHK 直齿轮技术资料</a>。齿形系数采用 <a href="https://www.vtuplanet.com/d.php?file=B.E+%28Engineering%29%2FMechanical+%28ME%29%2FSem+5%2FDesign+of+Machine+Elements+%28DME%29%2FNotes%2FSpur+Gear+For+I+P.pdf&amp;type=papers">DME Spur Gear</a> 第 25 页的 20° 全齿高近似式。</li>
 </ul>
-<footer>齿研台 3.0　三机型教学版　使用 Three.js，MIT 许可及版权声明已嵌入沙盘文件。</footer>
+<footer>齿研台 3.0.1　三机型教学版　使用 Three.js，MIT 许可及版权声明已嵌入沙盘文件。</footer>
 </html>

@@ -23,7 +23,7 @@ const Machines=(()=>{
    const copy=geo.clone(),p=geo.attributes.position,idx=geo.index.array,keep=[];
    for(let i=0;i<idx.length;i+=3){
      const a=p.getZ(idx[i]),b=p.getZ(idx[i+1]),c=p.getZ(idx[i+2]);
-     if(Math.max(a,b,c)<=25.5||Math.min(a,b,c)>=50.5)keep.push(idx[i],idx[i+1],idx[i+2]);
+     if(Math.max(a,b,c)<=Design.midSeat.start||Math.min(a,b,c)>=Design.midSeat.end)keep.push(idx[i],idx[i+1],idx[i+2]);
    }
    copy.setIndex(keep);copy.userData={};return copy;
  }
@@ -64,10 +64,10 @@ const Machines=(()=>{
      const off=split(group(g),...v),x=shaft===3?150:0;
      const rotor=shaft?spin(group(off,x,0,0),shaft):off;
      if(id===63||id===531){
-       const seat=group(rotor,0,0,38);seat.rotation.z=5*Math.PI/6;
+       const seat=group(rotor,0,0,Design.midSeat.start+Design.midSeat.width/2);seat.rotation.z=5*Math.PI/6;
        if(id===63){
          mesh(rotor,openSeat(geo),color);
-         KeySeats.shaft(40,25,s.midKey,false).forEach((shape,k)=>mesh(seat,shape,k?'dark':'polish'));
+         KeySeats.shaft(40,Design.midSeat.width,s.midKey,false).forEach((shape,k)=>mesh(seat,shape,k?'dark':'polish'));
        }else mesh(seat,KeySeats.key(12,8,s.midKey),'key',0,19,0);
      }else mesh(rotor,geo,color,-x);
    }

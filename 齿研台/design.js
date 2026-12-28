@@ -1,5 +1,7 @@
 // 各轴的功率取本轴支承损失之后。外传动效率已含滑动损耗。
 const Design=(()=>{
+ // 原总装中间轴锥齿侧。轮毂覆盖 Z=25.5 至 54.5，轴肩将键长限制在 25 mm。
+ const midSeat={start:25.5,end:50.5,get width(){return this.end-this.start}};
  const names={direct:'联轴器',belt:'带传动',chain:'链传动'};
  const defaults=mode=>({input:'direct',joint:'pin',dSmall:90,dLarge:135,slip:1.5,teethA:20,teethB:30,pitch:12.7,spacing:260,
    etaDirect:99,etaBelt:95,etaChain:96,etaA:mode==='bevel'?96:98,etaB:98,etaBearing:99,
@@ -63,10 +65,25 @@ const Design=(()=>{
    const [kw,kh,len]=!c.dual?[a.kw,a.kh,a.len]:right?[[8,7,32],[12,8,s.midKey],[18,11,50]][j-1]:[[8,7,28],[10,8,28],[14,9,36]][j-1];
    const shear=2000*K*a.t/(a.seat*kw*(len-kw)),pressure=4000*K*a.t/(a.seat*kh*(len-kw));
    const minKey=kw+Math.max(2000*K*a.t/(a.seat*kw*s.shear),4000*K*a.t/(a.seat*kh*s.press));
-   Object.assign(a,{minKey,Ra,Rb,axial,C,equiv,moment,stress,life,shear,pressure,kw,kh,len,
+   Object.assign(a,{minKey,keyLower:Math.ceil(minKey*100-1e-8)/100,keyShort:minKey>len+1e-9,Ra,Rb,axial,C,equiv,moment,stress,life,shear,pressure,kw,kh,len,
     minDia:a.d*Math.max(Math.cbrt(a.tau/s.tau),Math.cbrt(stress/s.combined))});
  }
- function finish(s,c,flow){
+ function keyAdvice(s,c,j,choices){
+   const a=c.axes[j],mid=c.dual&&c.right&&j===2;
+   const field=mid?'midKey':c.dual?null:'l'+j;
+   const lengths=field?choices[field].filter(v=>v<=(mid?midSeat.width:s.w)):[a.len];
+   const max=lengths.at(-1);
+   // 直接用强度校核的条件筛选，不把理论下限取整成未提供的规格。
+   const fit=lengths.find(v=>v>=a.minKey-1e-9);
+   if(fit!=null&&field){
+     return {msg:'计算下限 '+a.keyLower+' mm，可选 '+fit+' mm。',patch:{[field]:fit}};
+   }
+   const limit=Math.floor(100*a.t*(max-a.kw)/(a.minKey-a.kw))/100;
+   const where=mid?'锥齿侧轴段最长可装 ':c.dual?'配套键长 ':'当前齿宽下最长可选 ';
+   const how=c.dual?'减小该轴转矩，或重新设计轴和轮毂。':s.w<choices[field].at(-1)?'增大齿宽后重选键长，或增大轴径。':'增大轴径或减小传递转矩。';
+   return {msg:where+max+' mm，强度不足。按当前条件可传递约 '+limit+' N·m。'+how,patch:null};
+ }
+ function finish(s,c,flow,choices){
    const {input,efficiency,required,motor,output,total}=flow;
    Object.assign(c,{input,efficiency,required,motor,output,total,outputT:c.axes.at(-1).t});
    const warn=(id,title,msg,patch)=>c.issues.push({id,title,msg,level:'warn',patch});
@@ -80,7 +97,10 @@ const Design=(()=>{
      const a=c.axes[j],tag=j===1?'输入':j===2&&c.dual?'中间':'输出';
      if(a.stress>s.combined)warn('s'+j,tag+'轴弯扭合成应力超限','检查悬臂载荷、轴径和功率。');
      if(a.life<s.hours)warn('b'+j,tag+'轴承寿命不足','检查支点载荷、动载荷与转速。');
-     if(a.shear>s.shear||a.pressure>s.press)warn('k'+j,tag+'轴平键强度不足',(c.dual&&c.right&&j===2?'大锥齿轮侧键长 '+s.midKey+' mm。':'')+'按当前工况估算，键长至少 '+Math.ceil(a.minKey)+' mm。更换需复核轮毂和键槽。',c.dual&&c.right&&j===2&&a.minKey<=24?{midKey:2*Math.ceil(a.minKey/2)}:null);
+     if(a.keyShort){
+       const {msg,patch}=keyAdvice(s,c,j,choices);
+       warn('k'+j,tag+'轴平键强度不足',msg,patch);
+     }
    }
    c.stages=(c.dual?[1,3]:[1]).map((j,i)=>{
      const g=c.dual?c.gears:c.axes,u=g[j],v=g[j+1],m=s['m'+(i+1)],w=u.w||s.w;
@@ -96,6 +116,6 @@ const Design=(()=>{
    c.warn=c.issues.filter(q=>q.level==='warn').length;c.complete=!c.issues.length;
    return c;
  }
- return {defaults,ranges,choices,names,etaKey,upgrade,drive,flow,finish};
+ return {midSeat,defaults,ranges,choices,names,etaKey,upgrade,drive,flow,finish};
 })();
 if(typeof module!=='undefined')module.exports=Design;

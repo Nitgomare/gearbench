@@ -21,12 +21,12 @@ function dualParams(){
  }else if(Number.isFinite(j)){
    const u=c.axes[j];
    body=kv('安装部位',parts['s'+j])+kv('转速',f(u.rpm),'r/min')+kv('转矩',f(u.t),'N·m')+kv('轴颈直径',u.d,'mm')+
-    kv('轴承组',u.b.id+' × 2')+kv('平键尺寸',spec(s,c,'k'+j))+(c.right&&j===2?field('midKey')+kv('平键长度下限',f(u.minKey),'mm',u.minKey>s.midKey):'')+seatAction(j)+
+    kv('轴承组',u.b.id+' × 2')+kv('平键尺寸',spec(s,c,'k'+j))+(c.right&&j===2?midKeyControl()+kv('平键长度下限',f(u.keyLower),'mm',u.keyShort):'')+seatAction(j)+
     '<p class="hint">'+(c.right?'按原装轴位配套，大锥齿轮侧可试换键长。':'轴、平键及成对深沟球轴承按工位配套。')+'可拆装整组，安装尺寸固定。</p>';
  }else body=id==='motor'?motorFields():id==='coupling'?inputFields():'';
  return btn('overview','返回课程设计','edit','link')+'<div class="pair" style="margin-top:14px"><h2>'+parts[id]+'</h2>'+badge(has(id)?'已安装':'待装入',has(id)?'':'note')+'</div>'+
  '<div class="wide">'+btn('solo',solo?'退出局部':'单件观察','box','line')+(has(id)?btn('remove:'+id,'拆下','remove','line danger'):btn('install:'+id,'装入','add','primary'))+'</div>'+body+
- c.issues.map((q,i)=>q.id===id?issue(q,i):'').join('')+block('设计知识','<p class="muted">'+dualLesson(id)[1]+'</p>',btn('tab:learn','展开','book','link'));
+ c.issues.map((q,i)=>q.id===id&&!(c.right&&id==='k2'&&q.level==='warn')?issue(q,i):'').join('')+block('设计知识','<p class="muted">'+dualLesson(id)[1]+'</p>',btn('tab:learn','展开','book','link'));
 }
 function dualLesson(id){
  const u=c.gears[+id[1]];
