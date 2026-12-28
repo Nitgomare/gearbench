@@ -14,7 +14,7 @@ for(const m of ['bevel','parallel']){
  eq(a.ratio,m==='bevel'?9.75:12);
  eq(a.axes[2].rpm,m==='bevel'?576:480);
  eq(a.n,1440/a.ratio);
- eq(a.a,150);
+ eq(a.a,m==='bevel'?150:150/Math.cos(14*Math.PI/180));
  eq(a.axes[3].t,a.T*a.ratio*(s.etaA/100)*.98*.99**2);
  for(const x of a.axes.slice(1))eq(x.t*x.rpm,x.power*9550);
  for(const id of s.installed){
@@ -44,7 +44,8 @@ for(const m of ['bevel','parallel']){
    const b=D.compute({...s,z2:80,z4:60});
    eq(b.n,120);eq(b.axes[2].rpm,360);ok(b.issues.some(i=>i.id==='g2'&&i.level==='stop'));
    const adjusted=D.compute({...s,z2:80,z4:60,m2:4});ok(adjusted.complete);eq(adjusted.n,120);
-   for(const g of b.gears.slice(1))eq(g.fa,0);
+   for(const g of b.gears.slice(1))eq(g.fa,g.ft*Math.tan(14*Math.PI/180));
+   eq(b.gears[2].helix,b.gears[3].helix);
  }
  for(const patch of [{z3:0},{rpm:0},{hand:0},{z2:60.5},{installed:['x']},{beta:40}]){
    assert.throws(()=>D.validate({...s,...patch}));n++;

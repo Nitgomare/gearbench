@@ -28,10 +28,10 @@ const Machines=(()=>{
    copy.setIndex(keep);copy.userData={};return copy;
  }
  function classify(id){
-   const map={3:'base',9:'lid',15:'b3',21:'b3',27:'s3',33:'b2',39:'b1',45:'b2',51:'b1',57:'s1',63:'s2',69:'s2',75:'s3',81:'s3',87:'s2',93:'s2',99:'cap',105:'s1',141:'cap',147:'g2',153:'g1',159:'g3',165:'g4',417:'aux',477:'lid',483:'aux',489:'aux',495:'cap',501:'cap',507:'cap',513:'cap',519:'k1',525:'k1',531:'k2',537:'k2',543:'k3'};
+   const map={3:'base',9:'lid',15:'b3',21:'b3',27:'s3',33:'b2',39:'b1',45:'b2',51:'b1',57:'s1',63:'s2',69:'sp2',75:'sp3',81:'sp3',87:'sp2',93:'sp2',99:'cap',105:'sp1',141:'cap',147:'g2',153:'g1',159:'g3',165:'g4',417:'aux',477:'lid',483:'aux',489:'aux',495:'cap',501:'cap',507:'cap',513:'cap',519:'k1',525:'k1',531:'k2',537:'k2',543:'k3'};
    return map[id]||(id>=423?'lid':id>=327||id<141?'cap':'bolts');
  }
- function cad(s,c,{part,group,split,spin,mesh,gear}){
+ function cad(s,c,{part,group,split,spin,mesh,gear,ring,cyl}){
    const groups={};
    for(const id of Dual.catalog('bevel').ids)if(!['motor','coupling'].includes(id))groups[id]=part(id);
    for(const k of Object.keys(ReferenceMeshes)){
@@ -53,7 +53,8 @@ const Machines=(()=>{
        color='polish';v=key==='b1'?[id===39?-112:-51,0,0]:[0,0,sign*90];
      }
      if(key[0]==='k'||key[0]==='s'){
-       shaft=Number(key[1]);color=key[0]==='k'?'key':'steel';
+       shaft=Number(key.at(-1));color=key[0]==='k'?'key':'steel';
+       if(key.startsWith('sp')){color='amber';v=[id===105?-65:0,0,id===105?0:sign*65]}
        if(key[0]==='k')v=[0,65,0];
      }
      if(key[0]==='g'){
@@ -62,8 +63,25 @@ const Machines=(()=>{
        v=({g1:[-38,0,0],g2:[0,0,55],g3:[0,0,-60],g4:[0,0,-60]})[key];
      }
      const off=split(group(g),...v),x=shaft===3?150:0;
+     if(key==='cap')off.userData.shaft=mid.x<-140?1:mid.x>75?3:2;
      const rotor=shaft?spin(group(off,x,0,0),shaft):off;
-     if(id===63||id===531){
+     if(id===57){
+       // 原轴端为实心平面。教学挡板采用中心盲孔，移去原端面后补环面和孔壁。
+       const cut=geo.clone(),p=geo.attributes.position,idx=geo.index.array,keep=[];
+       for(let n=0;n<idx.length;n+=3){
+         if([0,1,2].every(k=>p.getX(idx[n+k])>-71.27))continue;
+         keep.push(idx[n],idx[n+1],idx[n+2]);
+       }
+       cut.setIndex(keep);cut.userData={modifiedReference:57};mesh(rotor,cut,'steel');
+       const end=group(rotor,-71.26);end.rotation.y=Math.PI/2;
+       mesh(end,new THREE.RingGeometry(4,11,72),'steel');
+       mesh(end,new THREE.CylinderGeometry(4,4,21,48,1,true),'dark',0,0,-10.5).rotation.x=Math.PI/2;
+       mesh(end,new THREE.CircleGeometry(4,48),'dark',0,0,-21);
+       const fastener=spin(group(split(group(groups.sp1),60,0,0)),1);
+       const stop=group(fastener,-69.18);stop.rotation.y=Math.PI/2;
+       ring(stop,'amber',4.4,19,5,2.5);ring(stop,'dark',4.1,8,1.5,5.75);
+       cyl(stop,'polish',3.96,24,-5.5);cyl(stop,'polish',7,5,9,0,0,6);
+     }else if(id===63||id===531){
        const seat=group(rotor,0,0,Design.midSeat.start+Design.midSeat.width/2);seat.rotation.z=5*Math.PI/6;
        if(id===63){
          mesh(rotor,openSeat(geo),color);
@@ -82,45 +100,6 @@ const Machines=(()=>{
      }
    }
  }
- function parallel(s,c,{part,group,split,spin,mesh,gear,cyl,ring,box}){
-   const H=90;
-   for(let j=1;j<=3;j++){
-    const x=[0,0,c.a1,c.a1+c.a][j],{d,b,seat}=c.axes[j];
-    const shaft=spin(part('s'+j,x),j),keys=part('k'+j,x),balls=part('b'+j,x);
-    const wheels=j===1?[1]:j===2?[2,3]:[4];
-    let last=-H-b.B/2;
-    for(const i of wheels){
-      const u=c.gears[i],z=i<3?-35:35,l=i<3?28:36;
-      const g=split(part('g'+i,x,0,z),0,0,i<3?-54:54);
-      const mount=spin(group(g),j),shape=group(mount),phi=i%2?0:Math.PI-Math.PI/u.z;
-      shape.rotation.z=phi;gear(shape,{...u,keyAngle:-phi},i%2?1:2);
-      const {b:kw,h,t1}=KeySeats.dimensions(seat);
-      const key=spin(split(group(keys,0,0,z),0,60,0),j);
-      mesh(key,KeySeats.key(kw,h,l),'key',0,seat/2-t1+h/2,0);
-      const start=z-u.w/2;
-      cyl(shaft,'steel',d/2,start-last,(start+last)/2);
-      ring(shaft,'steel',d/2,seat/2+3,6,start-3);
-      KeySeats.shaft(seat,u.w,l).forEach((geo,k)=>mesh(shaft,geo,k?'dark':'polish',0,0,z));
-      last=z+u.w/2;
-    }
-    cyl(shaft,'steel',d/2,H+b.B/2-last,(last+H+b.B/2)/2);
-    if(j!==2){
-      const side=j===1?-1:1;
-      cyl(shaft,'polish',d*.4,76-b.B/2,side*(H+38+b.B/4));
-      cyl(shaft,'dark',d*.12,.55,side*(H+76));
-    }
-    for(const side of [-1,1]){
-      const g=split(group(balls,0,0,side*H),0,0,side*104);
-      const r=b.D/2,a=d/2,q=(r-a)*.26;
-      ring(spin(group(g),j),'polish',a,a+q,b.B);ring(g,'steel',r-q,r,b.B);
-      const cage=spin(group(g),j,.38);
-      ring(cage,'amber',a+q+.6,r-q-.6,1.3);
-      for(let i=0;i<10;i++){
-        const t=i*Math.PI/5;
-        mesh(cage,new THREE.SphereGeometry((r-a)*.24,14,10),'polish',Math.cos(t)*(a+r)/2,Math.sin(t)*(a+r)/2,0);
-      }
-    }
-   }
- }
+ function parallel(s,c,ops){Training.parallel(s,c,ops)}
  return {cad,parallel,classify,cadPose};
 })();

@@ -155,3 +155,16 @@ textarea{height:80px;resize:vertical}
 .pickRow{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line)}
 .pickRow small{display:block}
 @media(max-width:860px){#right{height:80dvh}#editor{overflow:auto}}
+#planeBox{position:absolute;bottom:37px;left:14px;background:white;border:1px solid var(--line);border-radius:10px;padding:7px 10px;box-shadow:0 4px 14px #233d6014}
+#planeBox .row{gap:3px}#planeBox button{padding:4px 8px;font-size:12px;min-height:28px}
+#planeBox label{display:flex;align-items:center;font-size:12px;margin-top:4px;gap:8px}#planeSlider{flex:1;min-width:90px}
+#editor td,#editor th{font-size:12px;padding:6px 2px;overflow-wrap:anywhere}
+#editor table{width:100%;table-layout:fixed}
+#editor .field>select{min-width:0}
+#editor .knowledge button{white-space:normal}
+#editor .knowledge .block button{font-size:12px}
+#editor .axisCard .kv b{overflow-wrap:anywhere}
+#models{flex-wrap:wrap;gap:clamp(2px,1vw,14px)}
+#models button{padding-inline:7px}
+@media(max-width:1100px){#models button{padding-inline:4px;font-size:12px}#tools{padding-top:6px}}
+@media(max-width:520px){#models{display:grid;grid-template-columns:1fr 1fr}#models button{min-height:32px}}

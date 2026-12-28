@@ -41,6 +41,7 @@ with sync_playwright() as p:
         if case.name.startswith('03'):assert ev('c.warn===6 && c.axes[1].life<s.hours')
         if case.name.startswith('04'):assert ev('c.complete')
         if case.name.startswith('05'):assert ev('c.right && c.warn===1 && c.issues[0].id==="k2" && c.original')
+        if case.name.startswith('07'):assert ev('c.worm && c.complete && c.n===72 && c.temp<s.oilLimit')
         if case.name.startswith('06'):assert ev('c.dual && !c.right && c.complete')
     pg.locator('#upload').set_input_files(next((out/'课堂案例').glob('04*.json')))
     pg.locator('[data-field="z1"][value="25"]').wait_for()

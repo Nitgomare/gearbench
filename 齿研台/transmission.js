@@ -25,14 +25,17 @@ function inputDrive(s,c,{part,group,split,spin,mesh,box,ring,cyl,bolt}){
  const holder=frame('coupling',plane,right?-260:-183);
  // 原输入轴的外伸键位置相对于竖直方向有小角度偏差。
  function hub(p,r,w,z){
-   if(!right)return ring(p,'steel',bore,r,w,z);
+   if(!right){
+     if(c.worm||c.dual)return mesh(p,KeySeats.hub(bore*2,r,w),'steel',0,0,z);
+     return ring(p,'steel',bore,r,w,z);
+   }
    const hub=mesh(p,KeySeats.hub(26,r,w),'steel',0,0,z);
    hub.rotation.z=Machines.cadPose[1]+2.122;
  }
  if(u.direct){
    const p=spin(group(holder),4),r=Math.max(bore,9)+14;
    ring(p,'steel',9,r-5,11,-14);
-   hub(p,r-5,right?54:11,right?35.5:14);
+   hub(p,r-5,right?54:c.worm||c.dual?37:11,right?35.5:c.worm||c.dual?27:14);
    for(const side of [-1,1])ring(p,'dark',side<0?9:bore,r+4,s.joint==='pin'?7:8.5,side*(s.joint==='pin'?5:4.25));
    if(s.joint==='pin')ring(p,'red',Math.max(9,bore),r+1,3);
    for(let i=0;i<6;i++)bolt(p,r*Math.cos(i*PI/3),r*Math.sin(i*PI/3),8.5,3);
@@ -44,7 +47,7 @@ function inputDrive(s,c,{part,group,split,spin,mesh,box,ring,cyl,bolt}){
  for(const driven of [true,false]){
    const p=spin(group(holder,driven?0:offset),driven?4:0),r=driven?big:small;
    const z=driven?s.teethB:s.teethA,inner=(driven?bore:9)+6;
-   if(driven)hub(p,inner,right?38:36,0);else ring(p,'steel',9,inner,36);
+   if(driven)hub(p,inner,right?38:c.dual||c.worm?42:36,0);else ring(p,'steel',9,inner,36);
    const root=r-(chain?pitch*.34:5);
    ring(p,'edge',inner,root-5,6);
    ring(p,'polish',root-5,root,chain?6:2*lane+10);

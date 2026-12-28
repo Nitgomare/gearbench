@@ -28,8 +28,8 @@ with sync_playwright() as p:
         el=page.locator('[data-field="'+key+'"]')
         if el.evaluate('e=>e.tagName')=='SELECT':el.select_option(str(val))
         else:el.fill(str(val));el.press('Enter')
-    assert ev('document.querySelectorAll("#models button").length===3')
-    for model,name,amount in [('demo','一级直齿',14),('bevel','二级锥斜',20),('parallel','二级展开',19)]:
+    assert ev('document.querySelectorAll("#models button").length===4')
+    for model,name,amount in [('demo','一级直齿',14),('bevel','二级锥斜',23),('parallel','二级展开',22)]:
         click('model:'+model)
         assert phase()==[model,0,int(model=='bevel'),amount,False],phase()
         if model=='bevel':

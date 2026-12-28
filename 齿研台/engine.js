@@ -15,7 +15,7 @@ const Engine = (() => {
   const groups=[['动力输入',['motor','coupling']],['高速轴系',['s1','g1','k1','b1']],['低速轴系',['s2','g2','k2','b2']],['箱体与附件',['base','lid','cap','bolts']]];
   const names={demo:'一级直齿减速器',task:'定轴距选配',fix:'装配改错',empty:'自由装配'};
   const D=typeof module!=="undefined"?require("./design.js"):Design;
- const ranges={...D.ranges,power:[0.5,15],rpm:[100,3600],goal:[20,3600],tol:[0,20],a:[60,400],z1:[18,50],z2:[18,120],w:[22,60],span:[100,220],offset:[-25,25],hours:[500,100000],factor:[1,3],tau:[10,100],press:[30,200],bend:[40,400]};
+ const ranges={...D.ranges,power:[0.5,15],rpm:[100,3600],goal:[20,3600],tol:[0,20],a:[60,400],z1:[18,50],z2:[18,120],w:[22,60],span:[100,220],offset:[-25,25],hours:[1,400000],factor:[1,3],tau:[10,100],press:[30,200],bend:[40,400]};
   const choices={...D.choices,m1:mods,m2:mods,d1:diam,d2:diam,b1:bearings.map(x=>x.id),b2:bearings.map(x=>x.id),k1:[0,1,2,3],k2:[0,1,2,3],l1:lens,l2:lens,style:['web','solid'],joint:['pin','flange'],fixed:[true,false]};
   function initial(mode='demo'){
     const s={...D.defaults(mode),mode,power:3,rpm:1440,goal:360,tol:2,a:150,fixed:false,m1:3,m2:3,z1:20,z2:80,w:36,d1:20,d2:30,b1:6204,b2:6206,k1:0,k2:1,l1:28,l2:32,style:'web',joint:'pin',span:126,offset:0,hours:12000,factor:1.3,tau:35,press:90,bend:150,installed:ids.slice()};
@@ -29,6 +29,7 @@ const Engine = (() => {
     if(![s.teethA,s.teethB].every(Number.isInteger))throw Error("链轮齿数应为整数");
     if(!s||!Object.hasOwn(names,s.mode)||!Array.isArray(s.installed)||s.installed.some(id=>!ids.includes(id))||new Set(s.installed).size!==s.installed.length)throw Error('方案结构不完整');
     for(const [key,[lo,hi]] of Object.entries(ranges)){
+      if((s.taskType==='带式输送机'&&['goal','demand'].includes(key))||key==='hours'&&s.dutyMode==='按班制折算')continue;
       if(!Number.isFinite(s[key])||s[key]<lo||s[key]>hi||(['z1','z2'].includes(key)&&!Number.isInteger(s[key]))) throw Error('参数越界 '+key);
     }
     for(const [key,list] of Object.entries(choices)) if(!list.includes(s[key])) throw Error('未知规格 '+key);

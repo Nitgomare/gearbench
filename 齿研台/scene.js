@@ -24,6 +24,68 @@ function createBench(host,onPick){
  const mats={},thumbs={},axis=new T.Group();scene.add(axis);
  let nodes={},rotors=[],pieces=[],active='',solo='',cut='open',explode=0,dim=false,angle=0,playing=false,rate=6;
  let s,c,dirty=true,world,focus=V(),center=V(),yaw=-.73,pitch=.51,zoom=1,extent=480,width=1,height=1;
+ const plane=new T.Plane(),sectionLines=new T.LineSegments(new T.BufferGeometry(),new T.LineBasicMaterial({color:0xe16924,depthTest:true}));
+ const filled=new T.Mesh(new T.BufferGeometry(),new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}));
+ filled.material.onBeforeCompile=shader=>{
+   shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight *= 1.0 - 0.21 * step(8.0, mod(gl_FragCoord.x + (outgoingLight.r>outgoingLight.b?1.0:-1.0)*gl_FragCoord.y, 9.0));\n#include <opaque_fragment>');
+ };
+ scene.add(sectionLines,filled);sectionLines.visible=filled.visible=false;
+ let slicing=null,contourTimer,clipSet=[];
+ function contours(){
+   sectionLines.visible=filled.visible=false;
+   if(!slicing||playing||!world)return;
+   const lines=[],faces=[],colors=[],sections=new Map(),v=[V(),V(),V()],local=new T.Plane(),mat=new T.Matrix4(),q=V();
+   world.updateMatrixWorld(true);
+   world.traverseVisible(o=>{
+     if(!o.isMesh||o.isInstancedMesh)return;
+     const start=lines.length,geo=o.geometry,attr=geo.attributes.position,idx=geo.index?.array;
+     if(!geo.boundingBox)geo.computeBoundingBox();
+     local.copy(plane).applyMatrix4(mat.copy(o.matrixWorld).invert());
+     if(!local.intersectsBox(geo.boundingBox))return;
+     for(let i=0;i<(idx?.length||attr.count);i+=3){
+       for(let j=0;j<3;j++)v[j].fromBufferAttribute(attr,idx?idx[i+j]:i+j);
+       for(let k=0;k<3;k++){
+         const a=v[k],b=v[(k+1)%3],x=local.distanceToPoint(a),y=local.distanceToPoint(b);
+         if((x>=0)===(y>=0))continue;
+         q.copy(a).lerp(b,x/(x-y)).applyMatrix4(o.matrixWorld).addScaledVector(plane.normal,-.06);
+         lines.push(q.x,q.y,q.z);
+       }
+     }
+     const id=o.userData.id;
+     if(id[0]==='s'&&!id.startsWith('sp')||c.worm&&id==='g2'){
+       if(!sections.has(id))sections.set(id,[]);
+       for(let i=start;i<lines.length;i++)sections.get(id).push(lines[i]);
+     }else sectionFill(T,lines,start,slicing,id,faces,colors);
+   });
+   sections.forEach((pts,id)=>sectionFill(T,pts,0,slicing,id,faces,colors));
+   filled.geometry.dispose();filled.geometry=new T.BufferGeometry();
+   filled.geometry.setAttribute('position',new T.Float32BufferAttribute(faces,3));
+   filled.geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));filled.visible=faces.length>0;
+   sectionLines.geometry.dispose();sectionLines.geometry=new T.BufferGeometry();
+   sectionLines.geometry.setAttribute('position',new T.Float32BufferAttribute(lines,3));
+   sectionLines.visible=true;dirty=true;
+ }
+ function clip(axisName,amount=50,flip=false,origin=false){
+   slicing=axisName;clearTimeout(contourTimer);sectionLines.visible=filled.visible=false;
+   if(axisName){
+     const bounds=new T.Box3(),box=new T.Box3();
+     world.updateMatrixWorld(true);
+     world.traverseVisible(o=>{if(o.isMesh){
+       if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();
+       bounds.union(box.copy(o.isInstancedMesh&&o.boundingBox||o.geometry.boundingBox).applyMatrix4(o.matrixWorld));
+     }});
+     if(bounds.isEmpty())bounds.set(V(-1,-1,-1),V(1,1,1));
+     const lo=bounds.min[axisName],hi=bounds.max[axisName],sign=flip?1:-1;
+     const axle=detailShaft&&nodes['s'+detailShaft];
+     const at=origin?(axle?axle.position[axisName]:0):lo+(hi-lo)*amount/100;
+     plane.normal.set(0,0,0);plane.normal[axisName]=sign;plane.constant=-sign*at;
+     clipSet=[plane];contourTimer=setTimeout(contours,90);
+     amount=(at-lo)/(hi-lo)*100;
+   }else clipSet=[];
+   renderer.localClippingEnabled=!!slicing;
+   for(const m of Object.values(mats)){m.clippingPlanes=clipSet;m.clipShadows=true}
+   dirty=true;return amount;
+ }
  const invalidate=()=>{dirty=true};
  function group(p,x=0,y=0,z=0){const g=new T.Group();g.position.set(x,y,z);g.userData.id=p.userData.id;p.add(g);return g}
  function part(id,...pos){const g=group(world,...pos);g.userData.id=id;nodes[id]=g;return g}
@@ -101,7 +163,7 @@ function createBench(host,onPick){
        const lo=-h+2*h*t/slices,hi=-h+2*h*(t+1)/slices;
        quad(at(x,y,hi),at(x,y,lo),at(X,Y,lo),at(X,Y,hi));
      }
-     if(web)quad([l,t,h],[L,U,h],[L,U,-h],[l,t,-h]);
+     quad([l,t,h],[L,U,h],[L,U,-h],[l,t,-h]);
      quad(at(x,y,h),at(X,Y,h),at(L,U,h),at(l,t,h));
      quad(at(x,y,-h),at(l,t,-h),at(L,U,-h),at(X,Y,-h));
    }
@@ -146,7 +208,7 @@ function createBench(host,onPick){
      }
    }
  }
- let moveInput=()=>{},studyIds=[],detailIds=null;
+ let moveInput=()=>{},studyIds=[],detailIds=null,detailShaft=0;
  function stand(base,Y){
    const right=c.dual&&c.right,mount=group(base);
    mount.name='motorStand';
@@ -208,7 +270,15 @@ function createBench(host,onPick){
      for(const j of (c.dual?[1,2,3]:[1,2])){
        const u=c.axes[j],x=stations[j-1][0];
        const reach=Math.max(6.5,u.b.B/2);
+       if(c.dual){
+         const mount=group(caps,x);mount.userData.shaft=j;
+         const len=reach-6.5+2.2;
+         ring(mount,'paint',u.b.D/2,u.b.D/2+9,len,side*(H+6.5+len/2));
+         Training.endCover({group,split,ring,bolt},mount,u.b,H+(side>0?.25:0),side,(j===1?-1:j===3?1:0)===side?u.d*.4+1:0);
+         continue;
+       }
        const g=split(group(caps,x,0,side*(H+reach+4)),0,0,side*155);
+       g.userData.shaft=j;
        if(reach>6.5)ring(g,'paint',u.b.D/2,u.b.D/2+9,reach-6.5,-side*(4+(reach-6.5)/2));
        const hole=(j===1?-1:j===stations.length?1:0)===side?u.d*.41:.1,r=u.b.D/2;
        ring(g,'blue',hole,r+9,8);ring(g,'edge',hole,r-2,5,side*6);ring(g,'dark',hole,hole+4,2,side*10);
@@ -226,6 +296,12 @@ function createBench(host,onPick){
   }
   function helpers(){
     clear(axis);
+    if(c.worm){
+      const y=25+2.5*s.z2;
+      const guide=(pts)=>axis.add(new T.Line(new T.BufferGeometry().setFromPoints(pts),new T.LineBasicMaterial({color:0x1455cb,depthTest:false})));
+      guide([V(0,0,-s.span),V(0,0,s.span)]);guide([V(-180,y,0),V(180,y,0)]);
+      guide(Array.from({length:181},(_,i)=>V(0,y+2.5*s.z2*Math.cos(i*PI/90),2.5*s.z2*Math.sin(i*PI/90))));return;
+    }
     function line(ps,color){
       const obj=new T.Line(new T.BufferGeometry().setFromPoints(ps),new T.LineDashedMaterial({color,dashSize:4,gapSize:2,depthTest:false}));
       obj.computeLineDistances();obj.renderOrder=100;axis.add(obj);
@@ -254,7 +330,7 @@ function createBench(host,onPick){
     // 轴的安装零位独立于齿槽相位。用总装图的齿顶相位计算啮合零位。
     const input=angle/c.input.ratio;
     moveInput(angle);
-    const mid=(c.dual&&c.right)?input/c.i1:-input/(c.dual?c.i1:c.ratio);
+    const mid=c.worm?input/c.ratio:(c.dual&&c.right)?input/c.i1:-input/(c.dual?c.i1:c.ratio);
     const out=((c.dual&&c.right)?-1:1)*input/c.ratio;
     const phase=(c.dual&&c.right)?Machines.cadPose.slice():[0,0,0,0];
     if((c.dual&&c.right)&&solo.startsWith('seat'))phase[+solo[4]]=[0,-2.122,-2.619,1.425][+solo[4]];
@@ -269,6 +345,7 @@ function createBench(host,onPick){
       g.visible=detailIds?detailIds.includes(id)&&s.installed.includes(id):solo.startsWith('seat')?(id==='s'+solo[4]||id==='k'+solo[4]&&s.installed.includes(id)):solo?id===solo:s.installed.includes(id)&&
         (cut==='all'||(cut==='open'&&id!=='lid'&&id!=='bolts')||(cut==='train'&&!['lid','base','cap','bolts','aux'].includes(id)));
     }
+    if(nodes.cap)nodes.cap.children.forEach(o=>{o.visible=!detailShaft||o.userData.shaft===detailShaft});
     const mount=nodes.base.getObjectByName('motorStand');
     mount.visible=s.installed.includes('motor')&&!solo;
     mount.position[c.dual&&c.right?'x':'z']=-330*(solo?0:explode);
@@ -283,6 +360,7 @@ function createBench(host,onPick){
       g.position.copy(base).addScaledVector(v,shift);
       if(id==='bolts'&&v.y<0)g.position.y-=drop;
     }
+    if(slicing){clearTimeout(contourTimer);sectionLines.visible=filled.visible=false;contourTimer=setTimeout(contours,95)}
     for(const m of Object.values(mats)){
       const id=m.userData.id,err=c.issues.some(i=>i.level==='stop'&&i.id===id);
       m.emissive.set(err?0x9e2418:studyIds.includes(id)?0x164e88:active===id?0x073962:0x000000);
@@ -325,24 +403,32 @@ function createBench(host,onPick){
   new ResizeObserver(resize).observe(host);resize();
   function rebuild(state,calc,reset=false){
     playing=false;angle=0;
-    if(reset)detailIds=null;
+    if(reset){detailIds=null;detailShaft=0;clip(null)}
+    if(calc.dual||calc.worm){
+      const ref=state.mode==='parallel'?Dual.initial('parallel'):calc.worm?Worm.initial():Dual.initial('bevel');
+      const fixed=calc.worm?{...ref,z1:state.z1,z2:state.z2}:calc.right?{...ref,midKey:state.midKey,...(Math.abs(calc.nominal-150)<.01?{m2:state.m2,z3:state.z3,z4:state.z4,beta:state.beta,hand:state.hand}:{})}:{...ref,z1:state.z1,z2:state.z2,z3:state.z3,z4:state.z4,m1:state.m1,m2:state.m2,beta1:state.beta1,beta:state.beta,hand:state.hand};
+      const model=calc.worm?Worm.compute(fixed):Dual.compute(fixed);
+      calc={...model,input:calc.input,issues:calc.issues};
+    }
     if(s?.mode!==state.mode){solo='';angle=0;for(const id of Object.keys(thumbs))delete thumbs[id]}
     if(s?.midKey!==state.midKey){delete thumbs.k2;delete thumbs.s2}
     if(!s||s.input!==state.input||s.joint!==state.joint||!calc.input.direct)delete thumbs.coupling;
-    s=calc.dual?{...state,span:180,d1:20,style:'web'}:state;c=calc;
+    s=calc.worm?{...state,span:2*(32+2.5*state.z2),d1:30}:calc.dual?{...state,span:180,d1:20,style:'web'}:state;c=calc;
     if(world){scene.remove(world);clear(world)}
     pieces=[];nodes={};rotors=[];world=new T.Group();scene.add(world);
     const ops={part,group,split,spin,mesh,gear,cyl,ring,box,bolt};
     if((c.dual&&c.right)){
-      Machines.cad(s,c,ops);stand(nodes.base,191);
+      Machines.cad({...s,m2:c.gears[3].m,z4:c.gears[4].z},c,ops);stand(nodes.base,191);
       center.set(-30,-10,25);floor.userData.rest=-201;
+    }else if(c.worm){
+      const {A,bottom}=Training.worm(s,c,ops);
+      stand(nodes.base,57);center.set(0,A*.7,-30);floor.userData.rest=bottom-9;
     }else{
-
       if(c.dual)Machines.parallel(s,c,ops);else{shaftSet(1);shaftSet(2)}
       housing();
     }
     moveInput=inputDrive(s,c,ops);
-    pose();helpers();visible();
+    pose();helpers();visible();if(slicing)clip(slicing,50,plane.normal[slicing]>0);
     if(reset)view('iso');else fit();
   }
   function thumbnail(id){
@@ -356,7 +442,7 @@ function createBench(host,onPick){
     const cam=new T.OrthographicCamera(-r,r,r,-r,.1,3000);
     cam.position.set(-500,400,720);cam.lookAt(0,0,0);
     const rt=new T.WebGLRenderTarget(100,100,{samples:4});rt.texture.colorSpace=T.SRGBColorSpace;
-    renderer.setRenderTarget(rt);renderer.render(temp,cam);
+    renderer.localClippingEnabled=false;renderer.setRenderTarget(rt);renderer.render(temp,cam);renderer.localClippingEnabled=!!slicing;
     const pixels=new Uint8Array(40000);renderer.readRenderTargetPixels(rt,0,0,100,100,pixels);
     renderer.setRenderTarget(null);rt.dispose();
     const cv=document.createElement('canvas');cv.width=cv.height=100;
@@ -388,7 +474,7 @@ function createBench(host,onPick){
     if(drag&&drag.moved<5&&!drag.pan){
       const rect=canvas.getBoundingClientRect(),ray=new T.Raycaster();
       ray.setFromCamera({x:2*(e.clientX-rect.left)/width-1,y:1-2*(e.clientY-rect.top)/height},camera);
-      const hit=ray.intersectObjects(Object.values(nodes).filter(g=>g.visible),true)[0];
+      const hit=ray.intersectObjects(Object.values(nodes).filter(g=>g.visible),true).find(h=>!slicing||plane.distanceToPoint(h.point)>=0);
       if(hit)onPick(hit.object.userData.id);
     }
     drag=null;
@@ -397,11 +483,11 @@ function createBench(host,onPick){
   canvas.onwheel=e=>{e.preventDefault();scale(Math.exp(-e.deltaY*.0013))};
   function exitDetail(){
     if(!detailIds)return;
-    detailIds=null;visible();view('iso');
+    detailIds=null;detailShaft=0;visible();view('iso');
   }
-  return {rebuild,view,fit,scale,thumbnail,exitDetail,get detailActive(){return !!detailIds},matchesDetail(ids){return detailIds?.some(id=>ids.includes(id))},
-    detail(ids){
-      detailIds=ids;studyIds=ids;
+  return {clip,rebuild,view,fit,scale,thumbnail,exitDetail,get detailActive(){return !!detailIds},matchesDetail(ids){return detailIds?.some(id=>ids.includes(id))},
+    detail(ids,j=0){
+      detailShaft=j;detailIds=ids;studyIds=ids;
       if(ids[0][0]==='s'){yaw=c.dual&&c.right&&ids[0]==='s1'?-.15:-1.22;pitch=.6}
       visible();fit();
     },
@@ -417,9 +503,9 @@ function createBench(host,onPick){
       }
       pose();visible();fit()
     },
-    play(flag,rpm){rate=rpm;playing=flag},
-    step(deg){angle+=deg*PI/180;pose();invalidate()},
-    reset(){angle=0;pose();invalidate()},
+    play(flag,rpm){rate=rpm;playing=flag;if(slicing)contours()},
+    step(deg){angle+=deg*PI/180;pose();invalidate();if(slicing)contours()},
+    reset(){angle=0;pose();invalidate();if(slicing)contours()},
     picture(){renderer.render(scene,camera);return canvas.toDataURL('image/png')},
     get angle(){return angle}
   };
