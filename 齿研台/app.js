@@ -75,7 +75,7 @@ function tree(){
  let out=lib?'<div class="hint">拖到装配区自动定位，或点选后更换规格。</div>'+(c.dual||c.worm?btn('choose',c.worm?'蜗杆副选配':'两级齿轮选配','list','line full'):btn('catalog','轴承与平键选型表','list','line full')):'';
  let matches=0;
  for(const [name,items] of groups){
-   const list=items.filter(id=>(lib||has(id))&&(name+parts[id]+spec(s,c,id)+(id[0]==='b'&&id.length===2?(c.axes[+id[1]].b.roller?'圆锥滚子轴承':'深沟球轴承'):'')).toLowerCase().includes(q));
+   const list=items.filter(id=>(lib||has(id))&&(name+parts[id]+spec(s,c,id)+Plan.material(s,id)+(id[0]==='b'&&id.length===2?(c.axes[+id[1]].b.roller?'圆锥滚子轴承':'深沟球轴承'):'')).toLowerCase().includes(q));
    if(!list.length)continue;
    matches+=list.length;const hide=closed.has(name)&&!q;
    out+=btn('fold:'+name,name+'<span class="grow"></span>'+list.length,hide?'right':'down','group');
@@ -97,8 +97,9 @@ function tools(){
  const status=c.stop?badge(c.stop+' 项装配问题','stop','alert'):c.warn?badge(c.warn+' 项待校核','warn','alert'):badge(c.complete?'检查通过':'可开式演示','','ok');
  $('taskline').innerHTML=solo?badge(solo.startsWith('seat')?'键槽朝上  '+parts['s'+solo[4]]:'单件观察  '+parts[solo],'note'):!s.installed.length?'':btn('tab:check',status,'','link')+(s.mode!=='demo'?btn('mission','任务书','book','link'):'')+(dim?badge('分度圆与轴线','note'):'');
  $('empty').innerHTML=(!s.installed.length&&!solo)?'<h2>从一个零件开始</h2><p class="muted">从零件库拖入组件，系统会按轴系自动定位。可随时修改各零件规格。</p>'+btn('install:base','安装下箱体','add','primary')+' '+btn('mission','查看任务书','','line'):'';
+ if(bench.chainDetail===true)$('taskline').innerHTML=badge(c.input.stock.code+' 单排滚子链','note')+btn('plates',bench.showRollers?'装回链板':'移开前侧链板','layers','line');
  if(planeAxis)updateSlice();
- $('footnote').innerHTML=planeAxis?'橙线为剖面轮廓，拖动滑块移动剖面':c.dual||c.worm?'结构示意，选型尺寸见右侧':ico('mouse')+' 拖动旋转　滚轮缩放　右键平移<span class="secondary">　双击复位</span>';
+ $('footnote').innerHTML=planeAxis?'橙线为剖面轮廓，拖动滑块移动剖面':bench.chainDetail===true?'主动轮 '+s.teethA+' 齿　从动轮 '+s.teethB+' 齿　'+c.input.links+' 节':c.dual||c.worm?'结构示意，选型尺寸见右侧':ico('mouse')+' 拖动旋转　滚轮缩放　右键平移<span class="secondary">　双击复位</span>';
 }
 function transport(){
  $('transport').innerHTML='<div class="row">'+btn('play',run?'暂停':'试转',run?'pause':'play','primary')+btn('step','','step','','单步转动 15°')+btn('reverse','','swap',reverse?'on':'','切换正反转')+btn('reset','','reset','','回到初始相位')+
@@ -116,6 +117,8 @@ function field(k,label){
  let input;
  if(list)input='<select data-field="'+k+'">'+list.map(v=>{
    let text=k==='hand'?(v===1?'右旋':'左旋'):opts[v]||v+(unit?' '+unit:'');
+   if(v==='沿用默认')text='默认 '+(k.startsWith('keyMat')?s.keyMat:s.gearMat);
+   if(k==='pitch')text=Design.chainSpec(v).code+' / '+v+' mm';
    if(k.startsWith('bearing')){const b=Plan.bearings.find(t=>t.id===v);text=v+' / Ø'+b.d+' '+(b.roller?'滚子':'球')}
    if(/^b[12]$/.test(k)){const b=E.bearings.find(b=>b.id===v);text=b.id+' / Ø'+b.d+' mm'}
    if(/^k[12]$/.test(k))text=E.keys[v].join(' × ')+' mm';
@@ -144,7 +147,7 @@ function params(){
  if(id==='base'||id==='lid')inner=fitFields()+field('span')+'<p class="hint">上下剖分式结构。锁定轴距时仍允许箱体外形随轮径变化。</p>';
  if(id==='bolts'||id==='cap')inner='<p>'+spec(s,c,id)+'</p><p class="hint">'+lessonOf(id)[1]+'</p>';
  return btn('overview','返回课程设计','edit','link')+'<div class="pair" style="margin-top:14px"><h2>'+parts[id]+'</h2>'+badge(has(id)?'已安装':'待装入',has(id)?'':'note')+'</div>'+
- '<div class="wide">'+btn('solo',solo?'退出局部':'单件观察','box','line')+(has(id)?btn('remove:'+id,'拆下','remove','line danger'):btn('install:'+id,'装入','add','primary'))+'</div>'+(/^[skg][12]$/.test(id)?seatAction(j):'')+inner+
+ '<div class="wide">'+btn('solo',solo?'退出局部':'单件观察','box','line')+(has(id)?btn('remove:'+id,'拆下','remove','line danger'):btn('install:'+id,'装入','add','primary'))+'</div>'+(/^[skg][12]$/.test(id)?seatAction(j):'')+materialFields(id)+inner+
  (c.issues.some(q=>q.id===id)?block('相关问题',c.issues.map((q,i)=>q.id===id?issue(q,i):'').join('')):'')+block('设计知识','<p class="muted">'+lessonOf(id)[1]+'</p>',btn('tab:learn','展开','book','link'));
 }
 function issue(q,i){
@@ -218,22 +221,23 @@ function formula(){if(c.worm)return designReport()+wormDiagram()+wormResults();i
 }
 function resultTable(){return table(['位置','齿根 MPa','轴扭转 MPa','键挤压 MPa','较短寿命 h'],[1,2].map(j=>{const x=c.axes[j];return [j===1?'高速轴':'低速轴',f(x.lewis),f(x.tau),f(x.pressure),f(x.life,0)]}).concat([['要求','≤ '+s.bend,'≤ '+s.tau,'≤ '+s.press,'≥ '+s.hours]]))}
 function bomRows(){return ids.filter(has).map(id=>{
- if(c.worm&&id==='g1')return [parts[id],spec(s,c,id),'与轴一体'];
+ const row=(desc,count)=>[parts[id],desc,Plan.material(s,id),count];
+ if(c.worm&&id==='g1')return row(spec(s,c,id),'与轴一体');
  if(c.dual||c.worm){
    const j=+id.at(-1),u=c.axes[j];
    let desc=spec(s,c,id);
    if(/^b\d/.test(id))desc+=' / '+[u.b.d,u.b.D,u.b.B].join(' × ')+' mm';
    if(/^s\d/.test(id))desc+=' / 跨距 '+u.span+' mm';
-   if(c.dual&&/^g\d/.test(id)){const g=c.gears[j];desc+=' / m '+g.m+' / 宽 '+g.w+' mm'}
-   return [parts[id],desc,/^b\d/.test(id)?'2 只':/^(s|g)\d/.test(id)?'1 件':'1 组'];}
+   if(c.dual&&/^g\d/.test(id)){const g=c.gears[j];desc+=(g.helix?' / m '+g.m:'')+' / 宽 '+g.w+' mm'}
+   return row(desc,/^b\d/.test(id)?'2 只':/^(s|g)\d/.test(id)?'1 件':'1 组');}
  const u=c.axes[Number(id[1])],b=/^b[12]$/.test(id);
  let detail=spec(s,c,id);
  if(b)detail=u.b.id+' / '+[u.b.d,u.b.D,u.b.B].join(' × ')+' mm';
  if(/^g[12]$/.test(id))detail+=' / 宽 '+s.w+' mm / 孔 Ø'+u.seat+(id==='g2'&&s.style==='web'&&u.root>u.seat*1.65?' / 腹板式':' / 实心式');
  if(/^s[12]$/.test(id))detail+=' / 跨距 '+s.span+' mm';
- return [parts[id],detail,b?'2 只':id==='cap'?'4 件':id==='bolts'?'1 组':'1 件'];
+ return row(detail,b?'2 只':id==='cap'?'4 件':id==='bolts'?'1 组':'1 件');
 })}
-const bomHead=['零件或组件','规格','数量'];
+const bomHead=['零件或组件','规格','材料','数量'];
 function reportHTML(){if(c.worm)return wormReport();if(c.dual)return dualReport();
  return '<h2>一级直齿减速器设计报告</h2><p>'+scenarios[s.mode][0]+'　'+new Date().toLocaleDateString('zh-CN')+'　已装 '+s.installed.length+' / '+ids.length+' 组</p>'+
  '<img class="reportpic" alt="沙盘当前视角" src="'+bench.picture()+'">'+
@@ -248,7 +252,7 @@ function report(){
  btn('csv','零件清单 CSV','','line')+btn('print','打印 / PDF','','line')+btn('export','导出报告','doc','primary'));
 }
 function help(){
- dialog('help','使用帮助与计算依据','<h3>开始一堂课</h3><p>右侧「课程设计」从工况到复核连续填写。按回车应用修改。点「局部观察」查看对应组件，双击模型恢复。上方四个机型可直接切换。点「新建」选择练习，切换机型会记住本窗口各机型的上次编辑。新建会重新开始。打开任务书了解目标。</p><h3>操作模型</h3><p>工具栏的对比可标记当前方案。二维图中可以打开支点反力与弯矩图，拖动齿轮偏移并预览寿命变化。</p><p>左键拖动旋转，滚轮缩放，右键拖动平移。双击回到轴测图。点击「剖切」选择 X、Y、Z，拖动剖面，切换保留方向。选中轴后进入「手册」，可以剖开整根轴系。静止时显示剖面填充，运动时只裁切表面。开盖仅隐藏上箱盖与箱体紧固件，传动链隐藏整个箱体。单件观察可预览未安装的零件。</p><p>从零件库拖到装配区会自动吸附到指定轴位。每种组件对应一个工位。选中后可改规格或拆下。调整轴径后可保留不匹配的型号进行改错。</p><p>空格试转或暂停，Ctrl+Z 撤销，Ctrl+Y 重做，Ctrl+S 下载方案。演示速度与工况转速分开设置。装配冲突阻止试转，校核警告允许演示。</p><h3>文件与隐私</h3><p>所有计算都在本机完成。浏览器允许时暂存最近一次修改，下载 JSON 可跨电脑继续。报告包含当前视角和实验结论，请勿填写个人信息。</p><h3>教学边界</h3><p>'+(c.worm?wormBoundary:c.dual?dualBoundary:sourceText+visualText)+'</p><p class="micro">一级轴承参数参考 EICAC，主案例查王军等第十四章，平键截面参考 DIN 6885，寿命公式参考 NTN。详见随附使用手册。齿研台 4.0.1</p>',btn('formula','计算过程','doc','line')+btn('new','切换任务','layers','primary'));
+ dialog('help','使用帮助与计算依据','<h3>开始一堂课</h3><p>右侧「课程设计」从工况到复核连续填写。按回车应用修改。点「局部观察」查看对应组件，双击模型恢复。上方四个机型可直接切换。点「新建」选择练习，切换机型会记住本窗口各机型的上次编辑。新建会重新开始。打开任务书了解目标。</p><h3>操作模型</h3><p>工具栏的对比可标记当前方案。二维图中可以打开支点反力与弯矩图，拖动齿轮偏移并预览寿命变化。</p><p>左键拖动旋转，滚轮缩放，右键拖动平移。双击回到轴测图。点击「剖切」选择 X、Y、Z，拖动剖面，切换保留方向。选中轴后进入「手册」，可以剖开整根轴系。静止时显示剖面填充，运动时只裁切表面。开盖仅隐藏上箱盖与箱体紧固件，传动链隐藏整个箱体。单件观察可预览未安装的零件。</p><p>从零件库拖到装配区会自动吸附到指定轴位。每种组件对应一个工位。选中后可改规格或拆下。调整轴径后可保留不匹配的型号进行改错。</p><p>空格试转或暂停，Ctrl+Z 撤销，Ctrl+Y 重做，Ctrl+S 下载方案。演示速度与工况转速分开设置。装配冲突阻止试转，校核警告允许演示。</p><h3>文件与隐私</h3><p>所有计算都在本机完成。浏览器允许时暂存最近一次修改，下载 JSON 可跨电脑继续。报告包含当前视角和实验结论，请勿填写个人信息。</p><h3>教学边界</h3><p>'+(c.worm?wormBoundary:c.dual?dualBoundary:sourceText+visualText)+'</p><p class="micro">一级轴承参数参考 EICAC，主案例查王军等第十四章，平键截面参考 DIN 6885，寿命公式参考 NTN。详见随附使用手册。齿研台 4.0.2</p>',btn('formula','计算过程','doc','line')+btn('new','切换任务','layers','primary'));
 }
 function download(name,content,type){
  const a=document.createElement('a');a.download='齿研台-'+name;
@@ -299,6 +303,11 @@ function action(str){
  const inline=!modal.open&&!!$('inlinePicks');
  if(modal.open)modal.close();
  switch(cmd){
+  case 'segment':showSection(...arg.split(',').map(Number));break;
+  case 'length':saveSection(...arg.split(',').map(Number));break;
+  case 'solve':lockDialog();break;
+  case 'solveRun':runSolver();break;
+  case 'usePlan':change(solutions[+arg].patch);toast('已采用方案，可撤销');break;
   case 'slice':slice(arg);break;
   case 'locate':locate(+arg);break;
   case 'keyCut':locate(+arg,true);break;
@@ -330,6 +339,14 @@ function action(str){
    if(prev)change(prev.state,true,prev.note);else startCase(arg,false);
    break;
   }
+  case 'chainView':{
+   if(!c.input.chain||!has('coupling')){toast('请先装入链传动');break}
+   if(planeAxis)slice('off');
+   run=false;bench.play(false,rate);bench.reset();solo='';cut='train';explode=0;dim=false;
+   display();bench.detail(['coupling']);bench.inspectChain(true);bench.focusParts([]);
+   bench.view(c.dual&&c.right?'side':'front');bench.scale(.94);tools();transport();break;
+  }
+  case 'plates':bench.inspectChain(!bench.showRollers);tools();break;
   case 'seat':{
    if(!has('s'+arg)){toast('请先装入对应轴');break}
    run=false;bench.play(false,rate);bench.reset();explode=0;

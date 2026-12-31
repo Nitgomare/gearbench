@@ -4,6 +4,8 @@ const Machines=(()=>{
  // 在分度圆中面折算齿顶方位。两级相位余量由原模型的齿顶点统计得到。
  const base2=-2.596, tau=2*Math.PI;
  const cadPose=[0,(18*tau+65*base2+.428)/26,base2,(9.5*tau+1.407-20*base2)/78];
+ // 相对局部正 Y 的槽中心角，按三根原轴的槽底和键侧面测得。两把中间轴键同向。
+ const keyAngle=[0,2.12154,2.61943,-1.42505];
  // 总装图中三只套筒的外径等于轮孔直径，端部伸入轮孔。保留原轴和轮毂，
  // 按轮毂端面至相邻挡油件或轴承内圈的实际净距重建套筒。坐标为 [半径, Z]。
  const sleeves={
@@ -86,7 +88,12 @@ const Machines=(()=>{
      const off=split(group(g),...v),x=shaft===3?150:0;
      if(key==='cap')off.userData.shaft=mid.x<-140?1:mid.x>75?3:2;
      const rotor=shaft?spin(group(off,x,0,0),shaft):off;
-     if(id===57){
+     if(id===27)g.userData.axisOrigin=rotor.position.clone();
+     if(id===165){
+       // 原装大轮的毂槽在输出平键对面。绕轮心转 39 个齿距，保留 78 齿的啮合相位。
+       const wheel=group(rotor);wheel.rotation.z=Math.PI;
+       mesh(wheel,geo,color,-x);
+     }else if(id===57){
        // 原轴端为实心平面。教学挡板采用中心盲孔，移去原端面后补环面和孔壁。
        const cut=geo.clone(),p=geo.attributes.position,idx=geo.index.array,keep=[];
        for(let n=0;n<idx.length;n+=3){
@@ -103,7 +110,7 @@ const Machines=(()=>{
        ring(stop,'amber',4.4,19,5,2.5);ring(stop,'dark',4.1,8,1.5,5.75);
        cyl(stop,'polish',3.96,24,-5.5);cyl(stop,'polish',7,5,9,0,0,6);
      }else if(id===63||id===531){
-       const seat=group(rotor,0,0,Design.midSeat.start+Design.midSeat.width/2);seat.rotation.z=5*Math.PI/6;
+       const seat=group(rotor,0,0,Design.midSeat.start+Design.midSeat.width/2);seat.rotation.z=keyAngle[2];
        if(id===63){
          mesh(rotor,openSeat(geo),color);
          KeySeats.shaft(40,Design.midSeat.width,s.midKey,false).forEach((shape,k)=>mesh(seat,shape,k?'dark':'polish'));
@@ -117,10 +124,10 @@ const Machines=(()=>{
        const carrier=spin(group(q),u.shaft);
        const turn=(j===4?Math.PI-Math.PI/s.z4:0)-cadPose[u.shaft];
        const shape=group(carrier);shape.rotation.z=turn;
-       gear(shape,{...u,w:j===3?60:72,keyAngle:(j===3?2.619:-1.425)-turn},j===3?1:2);
+       gear(shape,{...u,w:j===3?60:72,keyAngle:keyAngle[u.shaft]-turn},j===3?1:2);
      }
    }
  }
  function parallel(s,c,ops){Training.parallel(s,c,ops)}
- return {cad,parallel,classify,cadPose};
+ return {cad,parallel,classify,cadPose,keyAngle};
 })();

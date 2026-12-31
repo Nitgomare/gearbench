@@ -52,3 +52,20 @@ for(const mode of ['bevel','parallel']){
  assert.deepEqual(Dual.validate(old),Dual.initial(mode));
 }
 console.log('课程任务、选型、旧版兼容与蜗杆计算通过');
+
+for(const mode of ['demo','parallel','bevel','worm']){
+ const E=mode==='worm'?W:mode==='demo'?global.Engine:Dual;
+ const v=E.initial(mode);
+ for(const k of Object.keys(v))if(/^keyMat|^gearMat[1-4]/.test(k))delete v[k];
+ const legacy=E.validate(v);
+ assert.equal(P.material(legacy,'k1'),'45 钢');
+ assert.equal(P.material(legacy,'g1'),mode==='worm'?v.wormMat:v.gearMat);
+ assert.throws(()=>E.validate({...v,keyMat2:'<script>'}));
+ assert.throws(()=>E.validate({...v,gearMat1:'x'}));
+ const updated=E.validate({...v,keyMat:'40Cr 调质',keyMat2:'45 钢调质',gearMat2:'45 钢正火'});
+ assert.equal(P.material(updated,'k1'),'40Cr 调质');
+ assert.equal(P.material(updated,'g2'),mode==='worm'?v.wheelMat:'45 钢正火');
+ assert.equal(P.material(updated,'k2'),Dual.is(mode)?'高速侧 45 钢调质 / 低速侧 40Cr 调质':'45 钢调质');
+ assert.deepEqual(E.validate(JSON.parse(JSON.stringify(updated))),updated);
+}
+console.log('选材继承、独立选材、旧方案及材料校验通过');

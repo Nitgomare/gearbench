@@ -4,17 +4,26 @@ const Design=(()=>{
  const midSeat={start:25.5,end:50.5,get width(){return this.end-this.start}};
  const names={direct:'联轴器',belt:'带传动',chain:'链传动'};
  const P=typeof module!=="undefined"?require("./plan.js"):Plan;
- const defaults=mode=>({...P.common,input:'direct',joint:'pin',dSmall:90,dLarge:135,slip:1.5,teethA:20,teethB:30,pitch:12.7,spacing:260,
+ const defaults=mode=>({...P.common,reachIn:mode==='bevel'?100:66,reachOut:mode==='bevel'?114.5:66,input:'direct',joint:'pin',dSmall:90,dLarge:135,slip:1.5,teethA:20,teethB:30,pitch:12.7,spacing:260,
    etaDirect:99,etaBelt:95,etaChain:96,etaA:mode==='bevel'?96:98,etaB:98,etaBearing:99,
    demand:2.5,hours:12000,press:mode==='parallel'?140:90,contact:650,combined:110,shear:65,rating:63,beltCount:2,beltKW:2.2,chainN:1800});
- const ranges={...P.ranges,spacing:[200,650],slip:[0,5],teethA:[17,26],teethB:[26,44],dSmall:[75,110],dLarge:[110,180],
+ const ranges={...P.ranges,reachIn:[40,200],reachOut:[40,200],spacing:[200,650],slip:[0,5],teethA:[17,26],teethB:[26,44],dSmall:[75,110],dLarge:[110,180],
    demand:[.1,15],hours:[500,100000],press:[30,200],contact:[200,1500],combined:[40,350],shear:[15,180],rating:[10,1000],beltKW:[.1,15],chainN:[100,20000]};
  for(const k of ['etaDirect','etaBelt','etaChain','etaA','etaB','etaBearing'])ranges[k]=[70,100];
- const choices={...P.choices,input:Object.keys(names),joint:['pin','flange'],pitch:[9.525,12.7],beltCount:[1,2,3]};
+ const choices={...P.choices,input:Object.keys(names),joint:['pin','flange'],pitch:[9.525,12.7,15.875,19.05],beltCount:[1,2,3]};
  const etaKey=s=>({direct:'etaDirect',belt:'etaBelt',chain:'etaChain'})[s.input];
  function upgrade(s){
    const legacy=s.mode==='bevel'&&s.input===undefined&&s.installed?.length;
    return P.task({...defaults(s.mode),...(s.mode==="bevel"?{splitRatio:2.5}:{}),...s,...(legacy&&Array.isArray(s.installed)?{installed:[...new Set(['motor','coupling',...s.installed])]}:{} )});
+ }
+ // 教材第 9 章表 9-1，单排滚子链。节距、滚子外径、内宽、销轴直径、内板高度均为 mm。
+ const chains={
+   9.525:['06B',6.35,5.72,3.28,8.26],12.7:['08A',7.92,7.85,3.98,12.07],
+   15.875:['10A',10.16,9.4,5.09,15.09],19.05:['12A',11.91,12.57,5.96,18.08]
+ };
+ function chainSpec(p){
+   const [code,roller,inside,pin,height]=chains[p];
+   return {code,roller,inside,pin,height,face:inside*(p<=12.7?.93:.95)};
  }
  function drive(s){
    const belt=s.input==='belt',chain=s.input==='chain',direct=!belt&&!chain;
@@ -29,8 +38,8 @@ const Design=(()=>{
    const angle=Math.asin((D-d)/(2*C)),wrap=180-angle*360/Math.PI;
    const length=belt?2*C*Math.cos(angle)+Math.PI*(D+d)/2+(D-d)*angle:links*p;
    const speed=s.rpm*(belt?Math.PI*d:p*s.teethA)/60000,pull=1000*s.power/speed;
-   return {...base,d,D,C,wrap,length,links,speed,pull,side:pull*(belt?2:1.2),
-    spec:belt?'Ø'+d+' / '+D+' mm，'+s.beltCount+' 根':s.teethA+' / '+s.teethB+' 齿，'+links+' 节',
+   return {...base,d,D,C,wrap,length,links,speed,pull,stock:chain?chainSpec(p):null,side:pull*(belt?2:1.2),
+    spec:belt?'Ø'+d+' / '+D+' mm，'+s.beltCount+' 根':chains[p][0]+'，'+s.teethA+' / '+s.teethB+' 齿，'+links+' 节',
     load:(belt?s.power:pull)*s.factor,limit:belt?s.beltCount*s.beltKW:s.chainN,unit:belt?'kW':'N'};
  }
  function flow(s,ratios){
@@ -50,7 +59,7 @@ const Design=(()=>{
    const a=c.axes[j],right=c.dual&&c.right,K=s.factor,loads=[];
    const L0=a.span||s.span,[A,B]=[-L0/2,L0/2];
    const L=B-A;
-   if(j===1&&c.input.side)loads.push([A-(right?69.87:55),c.input.side*K,0]);
+   if(j===1&&c.input.side)loads.push([A-(right?69.87:55)-(s.reachIn-(right?100:66)),c.input.side*K,0]);
    if(c.worm){const g=c.gears[j];loads.push([a.where,Math.hypot(g.ft,g.fr)*K,g.fa*K,g.r])}
    else if(!c.dual)loads.push([s.offset,Math.hypot(c.ft,c.fr)*K,0]);
    else for(const g of c.gears.slice(1))if(g.shaft===j){
@@ -149,6 +158,6 @@ const Design=(()=>{
    c.stop=c.issues.filter(q=>q.level==="stop").length;c.warn=c.issues.filter(q=>q.level==='warn').length;c.complete=!c.issues.length;
    return c;
  }
- return {midSeat,defaults,ranges,choices,names,etaKey,upgrade,drive,flow,finish};
+ return {midSeat,chainSpec,defaults,ranges,choices,names,etaKey,upgrade,drive,flow,finish};
 })();
 if(typeof module!=='undefined')module.exports=Design;

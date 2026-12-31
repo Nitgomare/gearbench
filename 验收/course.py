@@ -86,4 +86,27 @@ with sync_playwright() as driver:
             click('report');assert '热平衡' in page.locator('#preview').inner_text();click('close')
         assert not errors,errors
         print(mode,channel,'PASS',flush=True)
+    for mode in ['demo','bevel','parallel','worm']:
+        ev("m=>startCase(m,false)",mode)
+        limits=ev("[s.bend,s.contact,s.press,s.shear]")
+        click('part:g2')
+        gear='铸铝铁青铜' if mode=='worm' else '40Cr 调质'
+        field('wheelMat' if mode=='worm' else 'gearMat2').select_option(gear)
+        click('part:k2')
+        field('keyMat2').select_option('45 钢调质')
+        if mode in ('bevel','parallel'):
+            field('keyMatLow').select_option('40Cr 调质')
+            assert ev("Plan.material(s,'k2').includes('低速侧 40Cr 调质')")
+        click('overview')
+        field('keyMat').select_option('40Cr 调质')
+        assert ev("Plan.material(s,'k1')==='40Cr 调质' && Plan.material(s,'k2').includes('45 钢调质')")
+        assert ev("[s.bend,s.contact,s.press,s.shear]")==limits
+        assert ev("Plan.material(s,'g2')")==gear
+        assert ev("bomHead.includes('材料') && bomRows().every(r=>r.length===4)")
+        click('report')
+        report=page.locator('#preview').inner_text()
+        assert gear in report and '45 钢调质' in report
+        click('close')
+        assert not errors,errors
+    print('materials',channel,'PASS',flush=True)
     browser.close()

@@ -138,7 +138,7 @@ textarea{height:80px;resize:vertical}
 .steps{display:flex;position:sticky;top:0;z-index:2;background:white;padding:9px 0;border-bottom:1px solid var(--line)}
 .steps button{font-size:12px;flex:1;padding:4px 2px;min-height:30px;color:var(--sub)}
 .steps button.on{font-weight:600;color:var(--blue)}
-.calcStep{scroll-margin-top:49px;padding:18px 0;border-bottom:1px solid var(--line)}
+.calcStep{scroll-margin-top:62px;padding:18px 0;border-bottom:1px solid var(--line)}
 .calcStep:last-child{border:0;padding-bottom:55px}
 .calcStep h2 span{color:var(--blue);font-size:12px;margin-right:9px}
 .calcStep .caption,.pickRow{gap:4px;flex-wrap:wrap}
@@ -149,7 +149,7 @@ textarea{height:80px;resize:vertical}
 .calcStep td,.calcStep th{padding:7px 2px;text-align:right}
 .calcStep td:first-child,.calcStep th:first-child{text-align:left}
 .rule{line-height:1.7;margin:10px 0}
-.axisCard{scroll-margin-top:49px;margin-top:15px;padding-top:12px;border-top:1px dashed #ced8e4}
+.axisCard{scroll-margin-top:62px;margin-top:15px;padding-top:12px;border-top:1px dashed #ced8e4}
 .axisCard h3{color:#1755a5}.axisCard .caption{margin-bottom:9px}
 .calcSummary{background:#f2f6fc;border-radius:8px;padding:4px 10px;margin-bottom:10px}
 .pickRow{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line)}
@@ -168,3 +168,42 @@ textarea{height:80px;resize:vertical}
 #models button{padding-inline:7px}
 @media(max-width:1100px){#models button{padding-inline:4px;font-size:12px}#tools{padding-top:6px}}
 @media(max-width:520px){#models{display:grid;grid-template-columns:1fr 1fr}#models button{min-height:32px}}
+
+#taskline .line{background:white;font-size:12px;min-height:28px;box-shadow:var(--shadow)}
+#taskline .line:hover{background:var(--tint)}
+.chainInfo{margin:12px 0;padding:10px 12px;background:#f0f6ff;border-radius:var(--radius)}
+.chainInfo .caption{font-size:14px;color:var(--ink)}
+.chainInfo .kv{font-size:12px;margin:6px 0 0}
+.steps{gap:3px;padding:8px 0}
+.steps button{flex-direction:column;gap:0;padding:4px 0;line-height:1.45}
+.steps button span{font-size:12px;font-weight:600}
+.steps button.on{background:var(--blue);color:white}
+#editor .calcStep h2 span{display:none}
+#editor details[data-keep]{border-top:1px solid var(--line);margin:10px 0;padding-top:8px}
+#editor details[data-keep]>summary{font-weight:500;color:var(--blue)}
+#editor .field select:focus,#editor .field input:focus{border-color:#3e78d9;background:white}
+#models button.on{background:#f5f9ff}
+#meters .metric:last-child strong{color:var(--green)}
+
+.locks{margin:16px 0 0;border:none;border-top:1px solid var(--line);padding:8px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(176px,1fr));gap:6px}
+.locks legend{padding:0 10px 0 0;font-weight:600;font-size:14px}
+.locks label{display:flex;gap:6px;align-items:center;font-size:12px;border:1px solid var(--line);border-radius:8px;padding:8px;cursor:pointer}
+.locks label:has(:checked){background:#edf4ff;border-color:#82b4ff}
+.locks input{width:16px;height:16px;margin:0;accent-color:#1761de}
+.locks b{margin-left:auto}
+
+.shaftMarks{position:absolute;pointer-events:none}
+.shaftMarks i,.shaftMarks button{position:absolute;transform:translate(-50%,-50%)}
+.shaftMarks i{height:36px;width:1px;background:#5375a6a3}
+.shaftMarks.vertical i{height:1px;width:36px}
+.shaftMarks button{pointer-events:auto;background:#f6faff;color:#1557af;font-size:12px;width:24px;height:24px;min-height:24px;padding:0;border:1px solid #87a9d9;border-radius:50%}
+.shaftMarks button:hover{color:white;background:#1761de}
+#sectionGuide{padding:12px;background:#f3f7ff;border:1px solid #d5e4fe;border-radius:10px;margin-bottom:16px}
+#sectionGuide p{font-size:14px;line-height:1.65}
+.segmentNav,.lengthEdit,.lengthEdit label{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.segmentNav button{min-width:24px;padding:4px 6px}
+.lengthEdit label{font-size:12px;flex:1}
+.lengthEdit input{min-width:70px;width:75px;flex:1}
+
+.shaftMarks i:after{content:"";position:absolute;top:100%;height:calc(var(--reach) - 18px);border-left:1px dashed #3a608762}
+.shaftMarks.vertical i:after{height:0;top:0;right:100%;width:calc(var(--reach) - 18px);border-left:none;border-top:1px dashed #3a608762}

@@ -30,7 +30,7 @@ function inputDrive(s,c,{part,group,split,spin,mesh,box,ring,cyl,bolt}){
      return ring(p,'steel',bore,r,w,z);
    }
    const hub=mesh(p,KeySeats.hub(26,r,w),'steel',0,0,z);
-   hub.rotation.z=Machines.cadPose[1]+2.122;
+   hub.rotation.z=Machines.cadPose[1]+Machines.keyAngle[1];
  }
  if(u.direct){
    const p=spin(group(holder),4),r=Math.max(bore,9)+14;
@@ -41,29 +41,23 @@ function inputDrive(s,c,{part,group,split,spin,mesh,box,ring,cyl,bolt}){
    for(let i=0;i<6;i++)bolt(p,r*Math.cos(i*PI/3),r*Math.sin(i*PI/3),8.5,3);
    return ()=>{};
  }
- const {d,D,C,chain}=u,small=d/2,big=D/2,pitch=s.pitch;
+ if(u.chain)return rollerDrive(s,u,{group,spin,mesh,ring,hub},holder,bore,offset,right);
+ const {d,D,C}=u,small=d/2,big=D/2;
  const path=group(holder);if(right)path.rotation.z=PI;
- const lane=chain?0:(s.beltCount-1)*5;
+ const lane=(s.beltCount-1)*5;
  for(const driven of [true,false]){
    const p=spin(group(holder,driven?0:offset),driven?4:0),r=driven?big:small;
-   const z=driven?s.teethB:s.teethA,inner=(driven?bore:9)+6;
-   if(driven)hub(p,inner,right?38:c.dual||c.worm?42:36,0);else ring(p,'steel',9,inner,36);
-   const root=r-(chain?pitch*.34:5);
+   const inner=(driven?bore:9)+6;
+   if(driven)hub(p,inner,right?38:s.mode==="parallel"||s.mode==="worm"?42:36,0);else ring(p,'steel',9,inner,36);
+   const root=r-5;
    ring(p,'edge',inner,root-5,6);
-   ring(p,'polish',root-5,root,chain?6:2*lane+10);
-   if(chain){
-     for(let k=0;k<z;k++){
-       const t=tau*k/z;
-       box(p,'steel',pitch*.38,pitch*.48,5.8,-Math.sin(t)*(root+pitch*.22),Math.cos(t)*(root+pitch*.22),0).rotation.z=t;
-     }
-   }else{
-     for(let k=0;k<=s.beltCount;k++)ring(p,'steel',root,r+1,2,-lane-5+k*10);
-   }
+   ring(p,'polish',root-5,root,2*lane+10);
+   for(let k=0;k<=s.beltCount;k++)ring(p,'steel',root,r+1,2,-lane-5+k*10);
    for(let k=0;k<6;k++){
      const t=k*PI/3;
      box(p,'blue',3,root-5-inner,10,-Math.sin(t)*(inner+root-5)/2,Math.cos(t)*(inner+root-5)/2,0).rotation.z=t;
    }
-   box(p,'key',3,4,1,0,root-2,chain?3.6:lane+6.4);
+   box(p,'key',3,4,1,0,root-2,lane+6.4);
  }
  const a=Math.asin((big-small)/C),b=PI/2+a,L=C*Math.cos(a),arc=2*b*big,total=arc+2*L+(tau-2*b)*small;
  function point(distance){
@@ -76,7 +70,7 @@ function inputDrive(s,c,{part,group,split,spin,mesh,box,ring,cyl,bolt}){
    t-=(tau-2*b)*small;
    return [-C+small*Math.cos(b)+t*Math.cos(a),-small*Math.sin(b)-t*Math.sin(a)];
  }
- const count=chain?u.links:Math.ceil(total/4),step=total/count;
+ const count=Math.ceil(total/4),step=total/count;
  const matrix=new T.Object3D();
  function batch(geometry,color,n){
    const o=mesh(path,geometry,color);path.remove(o);
@@ -87,21 +81,15 @@ function inputDrive(s,c,{part,group,split,spin,mesh,box,ring,cyl,bolt}){
  function place(o,k,x,y,z,t){
    matrix.position.set(x,y,z);matrix.rotation.z=t;matrix.updateMatrix();o.setMatrixAt(k,matrix.matrix);
  }
- const link=batch(new T.BoxGeometry(step+(chain?pitch*.42:.4),chain?pitch*.65:7,chain?1.6:7),'dark',count*(chain?2:s.beltCount));
- const pin=chain?batch(new T.CylinderGeometry(pitch*.22,pitch*.22,15,10).rotateX(PI/2),'polish',count):null;
- const marks=chain?null:batch(new T.BoxGeometry(6,7.2,7.2),'amber',4*s.beltCount);
+ const link=batch(new T.BoxGeometry(step+.4,7,7),'dark',count*s.beltCount);
+ const marks=batch(new T.BoxGeometry(6,7.2,7.2),'amber',4*s.beltCount);
+ for(let k=0;k<count;k++){
+   const t=k*step,[x,y]=point(t),[X,Y]=point(t+step);
+   for(let j=0;j<s.beltCount;j++)place(link,k+j*count,(x+X)/2,(y+Y)/2,j*10-lane,Math.atan2(Y-y,X-x));
+ }
+ link.instanceMatrix.needsUpdate=true;link.computeBoundingBox();link.computeBoundingSphere();
  function move(angle){
-   const delta=angle/tau*(chain?total*s.teethA/count:tau*small);
-   if(chain||angle===0){
-     for(let k=0;k<count;k++){
-       const t=k*step+delta,[x,y]=point(t),[X,Y]=point(t+step),q=Math.atan2(Y-y,X-x);
-       for(let j=0;j<(chain?2:s.beltCount);j++){
-         place(link,k+j*count,(x+X)/2,(y+Y)/2,chain?(j?1:-1)*(4.2+1.8*(k%2)):j*10-lane,q);
-       }
-       if(pin)place(pin,k,x,y,0,0);
-     }
-     for(const obj of [link,pin])if(obj){obj.instanceMatrix.needsUpdate=true;obj.computeBoundingBox();obj.computeBoundingSphere()}
-   }
+   const delta=angle*small;
    if(marks){
      for(let k=0;k<4;k++){
        const t=k*total/4+delta,[x,y]=point(t),[X,Y]=point(t+1);
@@ -110,5 +98,115 @@ function inputDrive(s,c,{part,group,split,spin,mesh,box,ring,cyl,bolt}){
      marks.instanceMatrix.needsUpdate=true;marks.boundingSphere=null;
    }
  }
+ move(0);return move;
+}
+
+// 啮合段用每齿一个节距的离散角度，直线段均分剩余节数。两段在公切点相接。
+function rollerDrive(s,u,{group,spin,mesh,ring,hub},holder,bore,offset,right){
+ const T=THREE,pi=Math.PI,tau=2*pi,p=s.pitch,N=u.links;
+ const {roller,inside,pin,height,face}=u.stock;
+ const big=u.D/2,small=u.d/2,C=u.C,a=Math.asin((big-small)/C),b=pi/2+a;
+ const bigArc=s.teethB*b/pi,smallArc=s.teethA*(pi-b)/pi,run=(N-bigArc-smallArc)/2;
+ const startSmall=bigArc+run,L=C*Math.cos(a),phase=right?pi:0;
+ const path=group(holder);path.rotation.z=phase;
+ const hole=(shape,x,y,r)=>{
+   const h=new T.Path();h.absarc(x,y,r,0,tau,true);shape.holes.push(h);
+ };
+ const solid=(shape,w,n=10)=>new T.ExtrudeGeometry(shape,{depth:w,bevelEnabled:false,curveSegments:n}).translate(0,0,-w/2);
+ function sprocket(driven){
+   const z=driven?s.teethB:s.teethA,R=driven?big:small,step=tau/z;
+   const carrier=spin(group(holder,driven?0:offset),driven?4:0);
+   const hubR=(driven?bore:9)+6;
+   if(driven)hub(carrier,hubR,right?38:s.mode==="parallel"||s.mode==="worm"?42:36,0);
+   else ring(carrier,'steel',9,hubR,36);
+   // 只调齿圈相位。轮毂键槽仍取轴上的实际角度。
+   const rim=group(carrier);
+   rim.rotation.z=phase+(driven?-b:b-startSmall*step);
+   const shape=new T.Shape(),seat=roller/2+p*.018,tip=R+.27*p;
+   // 滚子座为内凹圆弧。与两侧圆滑齿廓相切，齿顶在相邻滚子之间。
+   for(let k=0;k<z;k++){
+     const t=k*step,co=Math.cos(t),si=Math.sin(t);
+     const add=(x,y)=>shape.lineTo(x*co-y*si,x*si+y*co);
+     const beta=1.10,x0=R-seat*Math.cos(beta),y0=seat*Math.sin(beta);
+     const xt=tip*Math.cos(step/2),yt=tip*Math.sin(step/2);
+     const shoulder=(v,sign)=>{
+       const w=1-v;
+       const x=w**3*x0+3*w*w*v*(x0+.19*p*Math.sin(beta))+3*w*v*v*(xt+.095*p*Math.sin(step/2))+v**3*xt;
+       const y=w**3*y0+3*w*w*v*(y0+.19*p*Math.cos(beta))+3*w*v*v*(yt-.095*p*Math.cos(step/2))+v**3*yt;
+       add(x,sign*y);
+     };
+     if(!k)shape.moveTo(xt,-yt);
+     for(let j=4;j>0;j--)shoulder(j/5,-1);
+     for(let j=-6;j<=6;j++)add(R-seat*Math.cos(j*beta/6),seat*Math.sin(j*beta/6));
+     for(let j=1;j<=5;j++)shoulder(j/5,1);
+   }
+   shape.closePath();hole(shape,0,0,hubR);
+   const rimR=R-seat-p*.46,mid=(rimR+hubR)/2;
+   if(rimR-hubR>p*.9){
+     const count=z>=36?8:6,hr=Math.min((rimR-hubR)*.35,mid*Math.sin(pi/count)*.62);
+     for(let k=0;k<count;k++)hole(shape,mid*Math.cos(k*tau/count),mid*Math.sin(k*tau/count),hr);
+   }
+   const wheel=mesh(rim,solid(shape,face,16),'steel');
+   wheel.userData.sprocket=z;
+   ring(carrier,'polish',hubR-.12,hubR+1.4,face+1.4);
+ }
+ sprocket(false);sprocket(true);
+ function point(index){
+   let t=((index%N)+N)%N;
+   if(t<bigArc){const q=t*tau/s.teethB-b;return [big*Math.cos(q),big*Math.sin(q)]}
+   t-=bigArc;
+   if(t<run)return [big*Math.cos(b)-L*t/run*Math.cos(a),big*Math.sin(b)-L*t/run*Math.sin(a)];
+   t-=run;
+   if(t<smallArc){const q=b+t*tau/s.teethA;return [-C+small*Math.cos(q),small*Math.sin(q)]}
+   t-=smallArc;
+   return [-C+small*Math.cos(b)+L*t/run*Math.cos(a),-small*Math.sin(b)-L*t/run*Math.sin(a)];
+ }
+ // 每类零件共享几何与材质，内外链板交替错层，套筒贯穿内链板。
+ const thick=p*.118,shell=pin*.70,front=[],batches=[];
+ function batch(geo,color,n,name){
+   const src=mesh(path,geo,color);path.remove(src);
+   const inst=new T.InstancedMesh(geo,src.material,n);
+   inst.name=name;inst.userData.id='coupling';inst.frustumCulled=false;
+   inst.instanceMatrix.setUsage(T.DynamicDrawUsage);path.add(inst);batches.push(inst);return inst;
+ }
+ function plate(rad,holeR){
+   const sh=new T.Shape(),q=p/2;
+   sh.moveTo(-q,rad);
+   sh.bezierCurveTo(-q*.42,rad*.64,q*.42,rad*.64,q,rad);
+   sh.absarc(q,0,rad,pi/2,-pi/2,true);
+   sh.bezierCurveTo(q*.42,-rad*.64,-q*.42,-rad*.64,-q,-rad);
+   sh.absarc(-q,0,rad,-pi/2,pi/2,true);
+   hole(sh,-q,0,holeR);hole(sh,q,0,holeR);
+   return solid(sh,thick,8);
+ }
+ const plates=[0,1].map(outer=>{
+   const g=plate(height*(outer?.47:.5),outer?pin/2:shell);
+   const pair=[-1,1].map(side=>batch(g,outer?'edge':'dark',N/2,outer?'外链板':'内链板'));
+   front.push(pair[1]);return pair;
+ });
+ const tube=(ro,ri,w)=>new T.LatheGeometry([[ri,-w/2],[ro,-w/2],[ro,w/2],[ri,w/2],[ri,-w/2]].map(v=>new T.Vector2(...v)),20).rotateX(pi/2);
+ const rollers=batch(tube(roller/2,shell+.035,inside-.16),'amber',N,'滚子');
+ const bushes=batch(tube(shell,pin/2+.02,inside+thick*2),'steel',N,'套筒');
+ const pins=batch(new T.CylinderGeometry(pin/2,pin/2,inside+thick*5,16).rotateX(pi/2),'polish',N,'销轴');
+ const m=new T.Matrix4(),scale=new T.Vector3();
+ function move(angle){
+   const advance=angle*s.teethA/tau;
+   let [x,y]=point(advance);
+   for(let k=0;k<N;k++){
+     const [X,Y]=point(k+1+advance),odd=k%2;
+     m.makeTranslation(x,y,0);
+     for(const obj of [rollers,bushes,pins])obj.setMatrixAt(k,m);
+     m.makeRotationZ(Math.atan2(Y-y,X-x));m.scale(scale.set(Math.hypot(Y-y,X-x)/p,1,1));
+     for(let i=0;i<2;i++){
+       m.setPosition((x+X)/2,(y+Y)/2,(i?1:-1)*(inside/2+thick*(odd?1.5:.5)+odd*.04));
+       plates[odd][i].setMatrixAt(k>>1,m);
+     }
+     x=X;y=Y;
+   }
+   for(const obj of batches){
+     obj.instanceMatrix.needsUpdate=true;obj.computeBoundingBox();obj.computeBoundingSphere();
+   }
+ }
+ move.inspect=on=>front.forEach(o=>o.visible=!on);
  move(0);return move;
 }

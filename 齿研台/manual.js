@@ -37,7 +37,7 @@ function topic(id){
 function handbook(){
  const id=active||'g1',j=shaftIndex(id),v=topic(id);
  return '<article class="knowledge"><div class="pair"><h2>'+parts[id]+'</h2>'+btn('part:'+id,'尺寸与选型','edit','link')+'</div><h3>'+v[0]+'</h3><p>'+v[1]+'</p>'+
- block('设计经验','<p>'+v[2]+'</p>')+(j?block('沿轴看定位','<p>'+locationText(j)+'</p>'+btn('locate:'+j,'剖开这根轴','axis','on full')+btn('keyCut:'+j,'沿键槽剖切','','line full')):'')+
+ block('设计经验','<p>'+v[2]+'</p>')+(j?block('沿轴看定位','<p>'+locationText(j)+'</p>'+btn('locate:'+j,'剖开这根轴','axis','on full')+btn('keyCut:'+j,'沿键槽剖切','','line full')+tip('点剖面编号查看定位、编辑段长。')+'<details><summary>逐段查看</summary>'+shaftRows(j).map((r,i)=>btn('segment:'+j+','+i,(i+1)+' '+r.name,'','link full')).join('')+'</details>'):'')+
  block('容易出错的地方','<p>'+v[3]+'</p><details><summary>查看解析</summary><p>'+v[4]+'</p></details>')+
  block('查阅依据','<p>《机械设计》第十版及课程设计指导书</p>'+tip(v[5]))+
  block('其他零件',ids.map(k=>btn('learn:'+k,parts[k],'',k===id?'on':'')).join(''))+'</article>';
@@ -71,9 +71,9 @@ function locate(j,key=false){
 }
 function taskSummary(){
  return '<h3>任务书与选型依据</h3><p>'+motorName()+'，'+s.taskType+(s.taskType==='带式输送机'?'，拉力 '+s.pull+' N，带速 '+s.velocity+' m/s，滚筒 Ø'+s.drum+' mm':'')+'。工作功率 '+f(s.demand,3)+' kW，目标转速 '+f(s.goal,3)+' r/min。'+s.loadKind+'，'+s.starts+'，'+s.direction+'，'+s.service+'，环境 '+s.ambient+' °C，K = '+s.factor+'。'+(s.dutyMode==='按班制折算'?s.years+' 年 × '+s.days+' 天 × '+s.daily+' h × '+s.duty+'%。':'')+'要求寿命 '+f(s.hours)+' h。</p>'+
- '<p>轴材料 '+s.shaftMat+'，'+(c.worm?s.wormMat+' / '+s.wheelMat:s.gearMat)+'，精度 '+s.grade+'。箱壁 '+s.wall+' mm，凸缘 '+s.flange+' mm，连接螺栓 '+s.fastener+'，'+s.oil+'，'+s.viscosity+'，'+s.seal+'。</p>'+
+ '<p>轴材料 '+s.shaftMat+'，'+(c.worm?'蜗杆 '+s.wormMat+'、蜗轮 '+s.wheelMat:'默认齿轮材料 '+s.gearMat)+'，默认平键材料 '+s.keyMat+'。各件选材见零件清单。精度 '+s.grade+'。箱壁 '+s.wall+' mm，凸缘 '+s.flange+' mm，连接螺栓 '+s.fastener+'，'+s.oil+'，'+s.viscosity+'，'+s.seal+'。</p>'+
  table(['轴系','初估 mm','轴颈 / 轮座','跨距 mm','轴承','A / B 寿命 h'],c.axes.slice(1).map((a,i)=>[parts['s'+(i+1)],f(a.pre),a.d+' / '+a.seat,a.span||s.span,a.b.id,a.ends.map(t=>f(t.h,0)).join(' / ')]))+
- (c.dual||c.worm?c.axes.slice(1).map((a,i)=>'<h3>'+parts['s'+(i+1)]+'分段草图</h3>'+segments(i+1)+beamStudy(i+1)+tip(locationText(i+1))).join(''):'')+tip(modelNote+'《机械设计》第十版第 6、8–11、13–15、17–18 章。王军等《机械设计课程设计》第三至七章。徐起贺等第 2 版图 10-4 至 10-6。');
+ (c.axes.slice(1).map((a,i)=>'<h3>'+parts['s'+(i+1)]+'分段草图</h3>'+segments(i+1)+(c.dual||c.worm?beamStudy(i+1):'')+tip(locationText(i+1))).join(''))+tip(modelNote+'《机械设计》第十版第 6、8–11、13–15、17–18 章。王军等《机械设计课程设计》第三至七章。徐起贺等第 2 版图 10-4 至 10-6。');
 }
 function taskFields(){
  const calc=s.taskType==='带式输送机',hours=s.dutyMode==='按班制折算',K=+(({均匀:1,一般波动:1.3,较大冲击:1.65})[s.loadKind]+(s.starts==='频繁起动'?.15:0)+(s.direction==='正反转'?.1:0)).toFixed(2);
@@ -176,30 +176,9 @@ function motorList(){
  return kv('电机型号',motorName())+reveal('按型号选满载转速',tip('王军版第十七章 Y 系列节选。按任务功率筛选，采用后重算传动比。')+table(['型号','kW','r/min',''],motorTable.flatMap(([id,p,n],i)=>p>=c.required?[[id,p,n,btn('motorType:'+i,'采用','','link')]]:[])),'motorList');
 }
 function segments(j){
- const a=c.axes[j],x=a.where,L=a.span,B=a.b.B,half=(L-B)/2,h=s['shoulder'+j],gap=s['relief'+j];
- const row=(k,d,l)=>[k,'Ø'+f(d,1),f(l,1)];
- const data=[row('A 端轴承段',a.d,B)];
- if(c.worm&&j===1){
-   data.push(row('A 侧隔套内孔',a.d,half+x-s.wormLength/2),row('螺纹段齿根',c.d1-2.4*s.m1,s.wormLength),row('B 侧隔套内孔',a.d,half-x-s.wormLength/2));
- }else if(c.dual&&c.right&&j===1){
-   data.push(row('两支承间轴身',a.d+2*h,L-B));
- }else{
-   const first=c.worm?s.hubWidth:j===3?s.width2:s.width1;
-   const left=x-first/2,right=x+first/2;
-   data.push(row(j===3||c.worm?'轴身及轴肩':'A 侧隔套内孔',j===3||c.worm?a.seat+2*h:a.d,half+left));
-   data.push(row('轮座',a.seat,first-gap));
-   if(c.dual&&j===2){
-     data.push(row('中部轴环',a.seat+2*h,Math.abs(s.second-x)-(first+s.width2)/2),row('低速轮座',a.seat,s.width2-gap));
-     data.push(row('B 侧隔套内孔',a.d,half-Math.max(right,s.second+s.width2/2)));
-     if(s.second<x){
-       data[1]=row('A 侧隔套内孔',a.d,half+s.second-s.width2/2);
-       [data[2],data[4]]=[data[4],data[2]];
-     }
-   }else data.push(row(j===1?'轴身及轴肩':'B 侧隔套内孔',j===1?a.seat+2*h:a.d,half-right));
- }
- data.push(row('B 端轴承段',a.d,B));
- if(c.right&&c.dual&&j===1)data.push(row('悬伸轮座',a.seat,s.width1-gap));
- return table(['轴段或配合面','直径','长度'],data)+tip('由 A 向 B 读，单位 mm。'+(c.worm&&j===1?'螺纹段与轴为一体。':'肩高 '+h+' mm，轮座比轮毂短 '+gap+' mm。')+'负值表示空间不足。套筒按端面空距列出，外径还需核对轴承挡边。');
+ const a=c.axes[j],h=s['shoulder'+j],gap=s['relief'+j];
+ return table(['轴段','直径','长度 mm'],shaftRows(j).map((r,i)=>[(i+1)+' '+r.name,'Ø'+f(r.d,1),f(r.l,3)]))+
+ tip('从 A 向 B 读。'+(c.worm&&j===1?'螺纹段与轴为一体。':h?'肩高 '+h+' mm，轮座比轮毂短 '+gap+' mm。套筒段含退让量。':'')+'负值表示空间不足。');
 }
 function beamStudy(j){
  const a=c.axes[j],A=-a.span/2,B=-A;

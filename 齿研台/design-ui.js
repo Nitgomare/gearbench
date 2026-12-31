@@ -5,7 +5,7 @@ const designTitles={
  contact:['齿面许用值','MPa'],combined:['轴许用等效应力','MPa'],shear:['键许用切应力','MPa']
 };
 for(const [k,v] of Object.entries({
- taskType:'任务条件',pull:'工作拉力/N',velocity:'输送带速度/m/s',drum:'滚筒直径/mm',years:'使用年限/年',daily:'每天工作/h',days:'年工作日/天',duty:'运转占比/%',dutyMode:'寿命依据',loadKind:'负载性质',direction:'转向',starts:'起动方式',service:'工作环境',ambient:'环境温度/°C',wall:'箱壁厚度/mm',flange:'凸缘厚度/mm',fastener:'连接螺栓',oil:'润滑方式',seal:'轴伸密封',viscosity:'油品黏度',gearMat:'齿轮材料',shaftMat:'轴材料',grade:'精度等级',splitRatio:'拟取高速级比',width1:'高速齿宽/mm',width2:'齿宽/mm',beta1:'高速螺旋角/°',second:'低速轮位置/mm',secondKey:'低速键长/mm',wormMat:'蜗杆材料',wheelMat:'蜗轮材料',q:'直径系数 q',friction:'摩擦系数 fᵥ',etaOil:'搅油效率/%',heatArea:'有效散热面积/m²',heatK:'散热系数/W/m²K',oilLimit:'油温上限/°C',hubWidth:'轮毂宽/mm',wormLength:'螺纹段长/mm'
+ taskType:'任务条件',pull:'工作拉力/N',velocity:'输送带速度/m/s',drum:'滚筒直径/mm',years:'使用年限/年',daily:'每天工作/h',days:'年工作日/天',duty:'运转占比/%',dutyMode:'寿命依据',loadKind:'负载性质',direction:'转向',starts:'起动方式',service:'工作环境',ambient:'环境温度/°C',wall:'箱壁厚度/mm',flange:'凸缘厚度/mm',fastener:'连接螺栓',oil:'润滑方式',seal:'轴伸密封',viscosity:'油品黏度',gearMat:'默认齿轮材料',keyMat:'默认平键材料',shaftMat:'轴材料',grade:'精度等级',splitRatio:'拟取高速级比',width1:'高速齿宽/mm',width2:'齿宽/mm',beta1:'高速螺旋角/°',second:'低速轮位置/mm',secondKey:'低速键长/mm',wormMat:'蜗杆材料',wheelMat:'蜗轮材料',q:'直径系数 q',friction:'摩擦系数 fᵥ',etaOil:'搅油效率/%',heatArea:'有效散热面积/m²',heatK:'散热系数/W/m²K',oilLimit:'油温上限/°C',hubWidth:'轮毂宽/mm',wormLength:'螺纹段长/mm'
 })){const [label,...unit]=v.split('/');designTitles[k]=[label,unit.join('/')]}
 const workSteps=['任务','动力','分配','传动','轴系','复核'];
 const tip=t=>'<p class="micro rule">'+t+'</p>';
@@ -18,10 +18,17 @@ function linkTheory(){
  return tip(u.belt?'v = πdn / 60000，α = asin[(D − d) / (2a)]，小轮包角 π − 2α。开口带长 L = 2a cosα + π(D + d)/2 + (D − d)α。':'v = p z₁ n / 60000，x = a / p。链节数约为 2x + (z₁ + z₂)/2 + (z₂ − z₁)² / (4π²x)。按偶数节反求 x。')+
  tip('有效拉力 F = 1000 P / v。压轴力按 '+(u.belt?'2F':'1.2F')+' 估算，支承计算另乘载荷系数 K。');
 }
+function chainInspect(){
+ const {stock,d,D}=c.input;
+ return '<div class="chainInfo"><div class="caption"><strong>'+stock.code+' 单排滚子链</strong>'+btn('chainView','看滚子啮合','axis','link')+'</div>'+
+   kv('分度圆直径',f(d,1)+' / '+f(D,1),'mm')+
+   kv('滚子外径 / 内节内宽',stock.roller+' / '+stock.inside,'mm')+
+   kv('链轮齿宽',f(stock.face),'mm')+'</div>';
+}
 function inputFields(detail=false){
  const u=c.input;
  return (detail?'':field('input'))+(u.direct?fields('joint','rating'):
-  (u.belt?fields('dSmall','dLarge','slip','spacing','beltCount','beltKW'):fields('teethA','teethB','pitch','spacing','chainN'))+
+  (u.belt?fields('dSmall','dLarge','slip','spacing','beltCount','beltKW'):fields('pitch','teethA','teethB','spacing','chainN')+chainInspect())+
   (u.belt?kv('理论带长',f(u.length),'mm')+kv('小轮包角',f(u.wrap),'°'):kv('链长',u.links+' 节 / '+f(u.length),'mm')+kv('修正中心距',f(u.C),'mm'))+
   kv(u.belt?'带速':'平均链速',f(u.speed),'m/s')+kv('有效拉力',f(u.pull),'N')+kv('估算压轴力',f(u.side),'N'))+
   compareLimit(u.direct?'计算 / 额定转矩':u.belt?'设计 / 可用功率':'设计 / 许用拉力',u.load,u.limit,u.unit)+
@@ -57,6 +64,26 @@ function midKeyControl(){
  const note=s.midKey===Design.midSeat.width?'已用满轴段，未留轴向余量。':'更换键长时，轴上键槽同步调整。';
  return field('midKey')+(q?.patch?.midKey?btn('fix:'+i,'采用 '+q.patch.midKey+' mm 平键','','on full'):tip(q?.msg||note));
 }
+function materialFields(id){
+ const j=id[1],mat=Plan.material(s,id);
+ if(/^g[1-4]$/.test(id)&&!c.worm){
+   return field('gearMat'+j,'齿轮材料')+tip(mat+'，齿面硬度 '+Plan.hardness[mat]+'（表 10-1）。')+
+     reveal('复核共用许用值',fields('bend','contact')+tip('两轮分别查疲劳强度及修正系数。当前试算共用一组许用值，按较弱者取值，切换材料不会自动改写。'),'gearLimits');
+ }
+ if(!/^k[1-3]$/.test(id))return '';
+ const mid=c.dual&&j==='2';
+ return field('keyMat'+j,mid?'高速侧平键材料':'平键材料')+(mid?field('keyMatLow','低速侧平键材料'):'')+
+   tip(mat+'。平键常用 45 钢，核对抗拉强度是否达到 600 MPa。')+
+   reveal('平键许用值与查表依据',fields('press','shear')+
+     tip('静连接按键、轴和轮毂三者中较弱材料取值。下表仅适用于钢件。共用许用值需手动复核。')+
+     table(['表 6-2','许用挤压应力 MPa'],[['静载荷','120–150'],['轻微冲击','100–120'],['冲击','60–90']]),'keyLimits');
+}
+function materialsList(kind){
+ const keys=ids.filter(id=>id[0]===kind&&id.length===2);
+ const gear=kind==='g',base=gear?'gearMat':'keyMat';
+ const labels=keys.map(id=>field(base+id[1],!gear&&c.dual&&id==='k2'?'中间轴高速侧':parts[id])).join('');
+ return field(base)+reveal(gear?'分别选择各轮材料':'分别选择各键材料',labels+(!gear&&c.dual?field('keyMatLow','中间轴低速侧'):'')+tip('选用单独材料后，修改默认值不会覆盖该项。'),base);
+}
 function axisSection(a,j){
  return '<div class="axisCard" data-focus="s'+j+' b'+j+' k'+j+'"><div class="caption"><h3>'+parts['s'+j]+'</h3>'+zoomButton('s'+j+',b'+j+',k'+j)+'</div>'+
  (c.dual||c.worm?axisControls(j):
@@ -70,9 +97,9 @@ function axisSection(a,j){
 function coursePage(){
  const u=c.input,gears=c.dual?'g1 g2 g3 g4':'g1 g2',shafts=c.dual?'s1 s2 s3':'s1 s2';
  const step=(i,title,focus,html,extra='')=>'<section class="calcStep" id="calc'+i+'" data-focus="'+focus+'"><div class="pair"><h2><span>0'+(i+1)+'</span>'+title+'</h2>'+extra+'</div>'+html+'</section>';
- return '<div class="steps">'+workSteps.map((label,i)=>btn('jump:'+i,label)).join('')+'</div>'+
- step(0,'任务书与工作条件','motor',taskFields(),btn('mission','看要求','book','link'))+
- step(1,'传动方案与电动机','motor coupling s1',field('input')+tip('电动机 → '+u.name+' → 减速器。先估各段效率，再确定额定功率与满载转速。')+
+ return '<div class="steps">'+workSteps.map((label,i)=>btn('jump:'+i,'<span>0'+(i+1)+'</span>'+label)).join('')+'</div>'+
+ step(0,'任务书与工作条件','motor',btn('solve','固定参数求解','search','line full')+taskFields(),btn('mission','看要求','book','link'))+
+ step(1,'传动方案与电动机','motor coupling s1',field('input')+(u.chain?btn('chainView','查看链轮与滚子啮合','axis','on full'):'')+tip('电动机 → '+u.name+' → 减速器。先估各段效率，再确定额定功率与满载转速。')+
  field(Design.etaKey(s))+(c.worm?kv('啮合与搅油效率',f(c.etaA)+'%'):field('etaA',c.dual?'高速级效率':'齿轮副效率'))+(c.dual?field('etaB'):'')+field('etaBearing')+
  kv('总效率',pct(c.efficiency))+tip('η = 输入效率 × 各级效率之积 × 支承效率的 '+(c.axes.length-1)+' 次方。')+motorFields()+
  tip('本页用所选电机功率作满载试算。传动参数改变后，返回核对功率和转速。')+
@@ -80,10 +107,10 @@ function coursePage(){
  (u.direct?tip('直联输入比为 1。'):tip('先估输入比。第 4 步校核尺寸与容量后，回到这里复查。')+btn('jump:3','调整输入传动尺寸','','line full'))),zoomButton('motor,coupling'))+
  step(2,'传动比分配与各轴参数',gears,ratioFields()+
  block('各轴运动与动力',powerTable()+tip('转速 r/min，功率 kW，转矩 N·m。T = 9550P/n。每轴扣除本轴支承损失。')+kv('输出功率',f(c.output,3),'kW',c.output<s.demand)+kv('损失功率',f(s.power-c.output,3),'kW')))+
- step(3,'传动件选型与强度',gears,block(u.name+'详选',inputFields(true)+reveal('查看计算式',linkTheory(),'links'))+field('grade')+
- (c.worm?wormFields():field('gearMat')+fields('bend','contact')+tip('材料与精度记入报告。按热处理、循环次数和可靠度查表填许用值。')+
- c.stages.map((a,i)=>gearSection(i)).join('')+reveal('模数计算与许用应力',tip(moduleRule)+tip(contactRule),'mod')))+
- step(4,'轴径初估、选型与回算',shafts,field('shaftMat')+fields('tau','combined','press','shear')+
+ step(3,'传动件选型与强度',gears,'<div data-focus="coupling">'+block(u.name+'详选',inputFields(true)+reveal('查看计算式',linkTheory(),'links'))+'</div><div data-focus="'+gears+'">'+field('grade')+
+ (c.worm?wormFields():materialsList('g')+fields('bend','contact')+tip('材料与精度记入报告。按热处理、循环次数和可靠度查表填许用值。')+
+ c.stages.map((a,i)=>gearSection(i)).join('')+reveal('模数计算与许用应力',tip(moduleRule)+tip(contactRule),'mod'))+'</div>')+
+ step(4,'轴径初估、选型与回算',shafts,field('shaftMat')+fields('tau','combined')+materialsList('k')+fields('press','shear')+
  tip('材料为选型记录。先查许用值，初选轴颈和轴承，再以跨距和力点复算。支点 A、B 位于跨中负、正两侧。')+
  (c.dual||c.worm?tip(modelNote):fields('span','offset')+btn('align','匹配轴承与平键','axis','line full'))+
  reveal('计算依据',tip(shaftRule)+tip('τ = 16000 KT / (πd³)，σ弯 = 32000 M / (πd³)。键剪切 = 2000 KT / [D B (l − B)]，键挤压 = 4000 KT / [D h (l − B)]。')+tip('L₁₀h = 10⁶ / (60 n) × (1000 C / P)ᵖ。球轴承 p = 3，滚子轴承 p = 10/3。'),'limits')+

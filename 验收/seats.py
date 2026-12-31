@@ -11,6 +11,74 @@ with sync_playwright() as pw:
         if(this.children.some(m=>m.type==='GridHelper'))window.model=this;
         render.apply(this,args);
       };
+      window.checkChain=()=>{
+        bench.picture();
+        const wheels=[],pts=[],matrix=new THREE.Matrix4(),u=c.input;
+        model.traverseVisible(o=>{
+          if(o.userData.sprocket)wheels.push(o);
+          if(o.name==='滚子')for(let i=0;i<o.count;i++){
+            o.getMatrixAt(i,matrix);
+            pts.push(new THREE.Vector3().setFromMatrixPosition(matrix).applyMatrix4(o.matrixWorld));
+          }
+        });
+        if(wheels.length!==2||pts.length!==u.links||pts.length%2)throw Error('链节数或链轮数量不符');
+        const err=Math.max(...pts.map((v,k)=>Math.abs(v.distanceTo(pts[(k+1)%pts.length])/s.pitch-1)));
+        if(err>.015)throw Error('链节误差 '+err);
+        for(const wheel of wheels){
+          const z=wheel.userData.sprocket,r=s.pitch/(2*Math.sin(Math.PI/z));
+          let count=0;
+          for(const v of pts){
+            const p=wheel.worldToLocal(v.clone());
+            if(Math.abs(p.z)>.001||p.length()<r-.002)throw Error('链轮位置异常 '+[z,p.z,p.length(),r]);
+            if(Math.abs(p.length()-r)<.0002){
+              const q=Math.atan2(p.y,p.x)*z/(2*Math.PI);
+              if(Math.abs(q-Math.round(q))>.001)throw Error('滚子未落齿槽 '+[z,q]);
+              count++;
+            }
+          }
+          if(count<z*.3)throw Error('包角不足');
+        }
+        return err;
+      };
+      // 沿平键中心向外测轴槽底、键顶、毂槽顶，再沿切向测两侧工作面。
+      window.checkKeys=(isolated=0)=>{
+        bench.picture();
+        const V=THREE.Vector3, sets={};
+        model.traverseVisible(o=>{if(o.isMesh&&o.userData.id)(sets[o.userData.id]??=[]).push(o)});
+        const gaps=[];
+        for(const [g,j,z,r,w,h,t] of [[1,1,-97,13,8,7,4],[2,2,38,20,12,8,5],[3,2,-18.5,20,12,8,5],[4,3,-16.5,30,18,11,7]]){
+          if(isolated&&isolated!==j)continue;
+          const origin=j===1?new V(z,0,0):new V(j===3?150:0,0,z);
+          const shaft=j===1?new V(1,0,0):new V(0,0,1);
+          const phase=isolated?0:Machines.cadPose[j]+[0,2.12154,2.61943,-1.42505][j];
+          const delta=bench.angle/c.input.ratio*[0,1,1/c.i1,-1/c.ratio][j];
+          const up=new V(0,1,0).applyAxisAngle(shaft,phase+delta);
+          const side=up.clone().cross(shaft);
+          const at=(id,y,dir,expected)=>{
+            const p=origin.clone().addScaledVector(up,y);
+            const hit=new THREE.Raycaster(p,dir).intersectObjects(sets[id],false)[0];
+            if(!hit||Math.abs(hit.distance-expected)>.04)
+              throw Error('gear '+g+' / '+id+' @ '+y+' expected '+expected+' measured '+hit?.distance);
+            return hit.distance;
+          };
+          const top=r-t+h,key='k'+j,hub='g'+g;
+          at('s'+j,r,up.clone().negate(),t);
+          at(key,r,up.clone().negate(),t);
+          const crown=at(key,r,up,top-r);
+          const gap=at(hub,0,up,top+(j===3?.4:.3))-r-crown;
+          gaps.push(gap.toFixed(2));
+          for(const sign of [-1,1]){
+            const dir=side.clone().multiplyScalar(sign);
+            at('s'+j,r-2,dir,w/2);at(key,r-2,dir,w/2);
+            at(hub,r+1,dir,w/2);at(key,r+1,dir,w/2);
+          }
+          if(isolated){
+            const plane=sets[hub][0].material.clippingPlanes[0];
+            if(!plane||Math.abs(plane.distanceToPoint(origin))>.01)throw Error('剖面偏离轴心 '+j);
+          }
+        }
+        return gaps;
+      };
       window.checkSeats=mode=>{
         startCase(mode==='replacement'?'bevel':mode,false);
         if(mode==='replacement')change({hand:-1});
@@ -79,6 +147,15 @@ with sync_playwright() as pw:
     }""")
     for mode in ['demo','parallel','worm','bevel','replacement']:
         print(mode,page.evaluate("mode=>checkSeats(mode)",mode))
+        if mode in ('bevel','replacement'):
+            print(mode,'键顶间隙',page.evaluate('checkKeys()'))
+            page.evaluate('bench.step(137);checkKeys();bench.reset()')
+            for j in (1,2,3):
+                page.evaluate("j=>{action('keyCut:'+j);checkKeys(j)}",j)
+                if mode=='bevel' and j==3:
+                    page.wait_for_timeout(600)
+                    page.locator('#view').screenshot(path=str(screenshots/'输出轴键槽.png'))
+                page.evaluate("action('cut:train');checkKeys()")
         if mode=='bevel':
             for j in (2,3):
                 page.evaluate("""j=>{
@@ -86,4 +163,9 @@ with sync_playwright() as pw:
                 }""",j)
                 page.wait_for_timeout(600)
                 page.locator('#view').screenshot(path=str(screenshots/('套筒修正'+str(j)+'.png')))
+    for mode,pitch in zip(['demo','parallel','bevel','worm'],[9.525,12.7,15.875,19.05]):
+        print(mode,'链节最大相对误差',page.evaluate("""([m,pitch])=>{
+          startCase(m,false);change({input:'chain',pitch,teethA:17,teethB:44,spacing:200});action('chainView');
+          return Math.max(...[0,13,124,-291].map(t=>{bench.step(t);return checkChain()}))
+        }""",[mode,pitch]))
     page.context.browser.close()

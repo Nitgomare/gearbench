@@ -77,7 +77,8 @@ function createBench(host,onPick){
      if(bounds.isEmpty())bounds.set(V(-1,-1,-1),V(1,1,1));
      const lo=bounds.min[axisName],hi=bounds.max[axisName],sign=flip?1:-1;
      const axle=detailShaft&&nodes['s'+detailShaft];
-     const at=origin?(axle?axle.position[axisName]:0):lo+(hi-lo)*amount/100;
+     const center=axle&&(axle.userData.axisOrigin||axle.position);
+     const at=origin?(center?center[axisName]:0):lo+(hi-lo)*amount/100;
      plane.normal.set(0,0,0);plane.normal[axisName]=sign;plane.constant=-sign*at;
      clipSet=[plane];contourTimer=setTimeout(contours,90);
      amount=(at-lo)/(hi-lo)*100;
@@ -208,7 +209,7 @@ function createBench(host,onPick){
      }
    }
  }
- let moveInput=()=>{},studyIds=[],detailIds=null,detailShaft=0;
+ let showRollers=false,moveInput=()=>{},studyIds=[],detailIds=null,detailShaft=0;
  function stand(base,Y){
    const right=c.dual&&c.right,mount=group(base);
    mount.name='motorStand';
@@ -333,7 +334,8 @@ function createBench(host,onPick){
     const mid=c.worm?input/c.ratio:(c.dual&&c.right)?input/c.i1:-input/(c.dual?c.i1:c.ratio);
     const out=((c.dual&&c.right)?-1:1)*input/c.ratio;
     const phase=(c.dual&&c.right)?Machines.cadPose.slice():[0,0,0,0];
-    if((c.dual&&c.right)&&solo.startsWith('seat'))phase[+solo[4]]=[0,-2.122,-2.619,1.425][+solo[4]];
+    const aligned=solo.startsWith('seat')?+solo[4]:detailShaft;
+    if(c.dual&&c.right&&aligned)phase[aligned]=-Machines.keyAngle[aligned];
     for(const {g,j,k} of rotors){
       if(j===0||j===4){g.rotation.z=j===0?angle:input;continue}
       const a=k*((j===1?input:j===2?mid:out)+phase[j]);
@@ -341,6 +343,7 @@ function createBench(host,onPick){
     }
   }
   function visible(){
+    moveInput.inspect?.(detailIds?.length===1&&detailIds[0]==='coupling'&&showRollers);
     for(const [id,g] of Object.entries(nodes)){
       g.visible=detailIds?detailIds.includes(id)&&s.installed.includes(id):solo.startsWith('seat')?(id==='s'+solo[4]||id==='k'+solo[4]&&s.installed.includes(id)):solo?id===solo:s.installed.includes(id)&&
         (cut==='all'||(cut==='open'&&id!=='lid'&&id!=='bolts')||(cut==='train'&&!['lid','base','cap','bolts','aux'].includes(id)));
@@ -403,6 +406,7 @@ function createBench(host,onPick){
   new ResizeObserver(resize).observe(host);resize();
   function rebuild(state,calc,reset=false){
     playing=false;angle=0;
+    if(reset||!calc.input.chain)showRollers=false;
     if(reset){detailIds=null;detailShaft=0;clip(null)}
     if(calc.dual||calc.worm){
       const ref=state.mode==='parallel'?Dual.initial('parallel'):calc.worm?Worm.initial():Dual.initial('bevel');
@@ -450,11 +454,12 @@ function createBench(host,onPick){
     for(let i=0;i<100;i++)img.data.set(pixels.subarray(i*400,i*400+400),(99-i)*400);
     ctx.putImageData(img,0,0);thumbs[id]=cv.toDataURL();invalidate();return thumbs[id];
   }
+  const drawSections=segmentOverlay(host);
   let last=0;
   function draw(now){
     if(playing){angle+=TAU*rate/60*Math.min(.06,(now-last)/1000);pose();dirty=true}
     last=now;
-    if(dirty&&world){renderer.render(scene,camera);dirty=false}
+    if(dirty&&world){renderer.render(scene,camera);drawSections(s,c,detailShaft,nodes['s'+detailShaft],camera,playing?null:slicing,width,height);dirty=false}
     requestAnimationFrame(draw);
   }
   requestAnimationFrame(draw);
@@ -483,11 +488,14 @@ function createBench(host,onPick){
   canvas.onwheel=e=>{e.preventDefault();scale(Math.exp(-e.deltaY*.0013))};
   function exitDetail(){
     if(!detailIds)return;
-    detailIds=null;detailShaft=0;visible();view('iso');
+    showRollers=false;detailIds=null;detailShaft=0;pose();visible();view('iso');
   }
   return {clip,rebuild,view,fit,scale,thumbnail,exitDetail,get detailActive(){return !!detailIds},matchesDetail(ids){return detailIds?.some(id=>ids.includes(id))},
+    get chainDetail(){return !!c.input.chain&&detailIds?.length===1&&detailIds[0]==='coupling'},
+    get showRollers(){return showRollers},
+    inspectChain(on){showRollers=on;visible()},
     detail(ids,j=0){
-      detailShaft=j;detailIds=ids;studyIds=ids;
+      detailShaft=j;detailIds=ids;studyIds=ids;pose();
       if(ids[0][0]==='s'){yaw=c.dual&&c.right&&ids[0]==='s1'?-.15:-1.22;pitch=.6}
       visible();fit();
     },
@@ -503,7 +511,7 @@ function createBench(host,onPick){
       }
       pose();visible();fit()
     },
-    play(flag,rpm){rate=rpm;playing=flag;if(slicing)contours()},
+    play(flag,rpm){rate=rpm;playing=flag;invalidate();if(slicing)contours()},
     step(deg){angle+=deg*PI/180;pose();invalidate();if(slicing)contours()},
     reset(){angle=0;pose();invalidate();if(slicing)contours()},
     picture(){renderer.render(scene,camera);return canvas.toDataURL('image/png')},

@@ -15,11 +15,35 @@ const Plan=(()=>{
  }
  // 原总装的非整五轴颈。C 和系数只作同系列插值试算。
  bearings.push({id:'302/32',series:302,d:32,D:65,B:18.25,C:42,e:.37,Y:1.6,roller:true,approx:true});
+ // 教材表 10-1 的硬度范围用于查表，不能直接替代疲劳许用应力。
+ const hardness={'45 钢调质':'217–255 HBW','40Cr 调质':'241–286 HBW','20CrMnTi 渗碳淬火':'58–62 HRC',
+   '45 钢正火':'162–217 HBW','45 钢调质后表面淬火':'40–50 HRC','40Cr 调质后表面淬火':'48–55 HRC'};
  const common={taskType:'已知功率与转速',pull:2000,velocity:1.25,drum:200,years:5,days:300,daily:8,duty:100,
   dutyMode:'指定小时数',loadKind:'一般波动',starts:'平稳起动',direction:'单向',ambient:25,service:'室内清洁',shaftMat:'45 钢调质',
-  gearMat:'45 钢调质',grade:'8 级',wall:10,flange:16,fastener:'M12',oil:'油浴飞溅',seal:'唇形密封',viscosity:'ISO VG 220',splitRatio:3};
+  gearMat:'45 钢调质',keyMat:'45 钢',grade:'8 级',wall:10,flange:16,fastener:'M12',oil:'油浴飞溅',seal:'唇形密封',viscosity:'ISO VG 220',splitRatio:3};
  const ranges={pull:[10,100000],velocity:[.05,12],drum:[50,1200],years:[1,40],days:[1,366],daily:[1,24],duty:[1,100],ambient:[-20,65],wall:[6,35],flange:[8,65],splitRatio:[1,8]};
- const choices={taskType:['已知功率与转速','带式输送机'],dutyMode:['指定小时数','按班制折算'],loadKind:['均匀','一般波动','较大冲击'],starts:['平稳起动','频繁起动'],direction:['单向','正反转'],service:['室内清洁','多尘','潮湿'],shaftMat:['45 钢调质','40Cr 调质'],gearMat:['45 钢调质','40Cr 调质','20CrMnTi 渗碳淬火'],grade:['6 级','7 级','8 级','9 级'],fastener:['M10','M12','M16','M20'],oil:['油浴飞溅','循环供油'],seal:['唇形密封','迷宫密封'],viscosity:['ISO VG 150','ISO VG 220','ISO VG 320','ISO VG 460']};
+ const choices={taskType:['已知功率与转速','带式输送机'],dutyMode:['指定小时数','按班制折算'],loadKind:['均匀','一般波动','较大冲击'],starts:['平稳起动','频繁起动'],direction:['单向','正反转'],service:['室内清洁','多尘','潮湿'],shaftMat:['45 钢调质','40Cr 调质'],gearMat:Object.keys(hardness),keyMat:['45 钢','45 钢调质','40Cr 调质'],grade:['6 级','7 级','8 级','9 级'],fastener:['M10','M12','M16','M20'],oil:['油浴飞溅','循环供油'],seal:['唇形密封','迷宫密封'],viscosity:['ISO VG 150','ISO VG 220','ISO VG 320','ISO VG 460']};
+ for(const [base,keys] of [['gearMat',['1','2','3','4']],['keyMat',['1','2','3','Low']]]){
+   for(const suffix of keys){
+     common[base+suffix]='沿用默认';
+     choices[base+suffix]=['沿用默认',...choices[base]];
+   }
+ }
+ function material(s,id){
+   const j=id[1];
+   if(id==='s1'&&s.mode==='worm')return s.wormMat;
+   if(/^s[123]$/.test(id))return s.shaftMat;
+   if(id[0]==='g'&&s.mode==='worm')return j==='1'?s.wormMat:s.wheelMat;
+   if(!/^[gk][1-4]$/.test(id))return '—';
+   const base=id[0]==='g'?'gearMat':'keyMat';
+   const read=key=>s[key]&&s[key]!=='沿用默认'?s[key]:s[base];
+   const first=read(base+j);
+   if(id==='k2'&&['bevel','parallel'].includes(s.mode)){
+     const low=read('keyMatLow');
+     if(first!==low)return '高速侧 '+first+' / 低速侧 '+low;
+   }
+   return first;
+ }
  function task(s){
    if(s.taskType==='带式输送机'){
      s.demand=s.pull*s.velocity/1000;s.goal=60000*s.velocity/(Math.PI*s.drum);
@@ -84,6 +108,6 @@ const Plan=(()=>{
    if(k<=0)return t[k===0?0:t.length-1][1];
    const [a,b]=t[k-1],[d,e]=t[k];return b+(e-b)*(x-a)/(d-a);
  }
- return {common,choices,ranges,axes,axle,axisOptions,task,check,keySpace,match,diam,dims,bearings,lengths,interp};
+ return {common,choices,hardness,material,ranges,axes,axle,axisOptions,task,check,keySpace,match,diam,dims,bearings,lengths,interp};
 })();
 if(typeof module!=='undefined')module.exports=Plan;
