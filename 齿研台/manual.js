@@ -37,7 +37,7 @@ function topic(id){
 function handbook(){
  const id=active||'g1',j=shaftIndex(id),v=topic(id);
  return '<article class="knowledge"><h2>'+parts[id]+'</h2><h3>'+v[0]+'</h3><p>'+v[1]+'</p>'+
- block('设计经验','<p>'+v[2]+'</p>')+(j?block('沿轴看定位','<p>'+locationText(j)+'</p>'+btn('locate:'+j,'剖开这根轴','axis','on full')+btn('keyCut:'+j,'沿键槽剖切','','line full')+'<details><summary>逐段看定位</summary>'+shaftRows(j).map((r,i)=>'<p><strong>'+(i+1)+'　'+r.name+'</strong><br>'+r.text+'</p>').join('')+'</details>'):'')+
+ block('设计经验','<p>'+v[2]+'</p>')+(j?block('沿轴看定位','<p>'+locationText(j)+'</p>'+'<details><summary>逐段看定位</summary>'+shaftRows(j).map((r,i)=>'<p><strong>'+(i+1)+'　'+r.name+'</strong><br>'+r.text+'</p>').join('')+'</details>'):'')+
  block('容易出错的地方','<p>'+v[3]+'</p><details><summary>查看解析</summary><p>'+v[4]+'</p></details>')+
  block('查阅依据','<p>《机械设计》第十版及课程设计指导书</p>'+tip(v[5]))+
  block('其他零件',ids.map(k=>btn('learn:'+k,parts[k],'',k===id?'on':'')).join(''))+'</article>';
@@ -60,14 +60,6 @@ function slice(a){
  else if(a==='zero')planeZero=true;
  else{planeAxis=a;planeZero=false;planeFlip=false;$('planeSlider').value=50}
  updateSlice();tools();
-}
-function locate(j,key=false){
- const items=['s'+j,'sp'+j,'k'+j,'b'+j,'cap',...(c.dual?c.gears.slice(1).filter(g=>g.shaft===j).map(g=>'g'+g.j):['g'+j])].filter(has);
- if(!items.length)return toast('请先装入轴系');
- solo='';cut='train';explode=0;dim=run=false;bench.play(false,rate);bench.reset();display();bench.detail(items,j);bench.focusParts([]);
- const across=c.worm&&j===2||c.dual&&c.right&&j===1;
- const axis=key||c.worm&&j===2?(across?'z':'x'):'y';
- bench.view(axis==='x'?'side':axis==='z'?'front':'top');bench.scale(.9);transport();slice(axis);planeZero=true;updateSlice();
 }
 function taskSummary(){
  return '<h3>任务书与选型依据</h3><p>'+motorName()+'，'+s.taskType+(s.taskType==='带式输送机'?'，拉力 '+s.pull+' N，带速 '+s.velocity+' m/s，滚筒 Ø'+s.drum+' mm':'')+'。工作功率 '+f(s.demand,3)+' kW，目标转速 '+f(s.goal,3)+' r/min。'+s.loadKind+'，'+s.starts+'，'+s.direction+'，'+s.service+'，环境 '+s.ambient+' °C，K = '+s.factor+'。'+(s.dutyMode==='按班制折算'?s.years+' 年 × '+s.days+' 天 × '+s.daily+' h × '+s.duty+'%。':'')+'要求寿命 '+f(s.hours)+' h。</p>'+
@@ -112,19 +104,27 @@ function bearingFields(j){
  (a.referenceOnly&&!b.approx?tip('新版试选与图示轴承类型不同。需另画支承方案并复查轴肩和游隙。'):'')+
  reveal('同内径规格与承载能力',table(['代号','外径 × 宽','C / kN',''],Plan.bearings.filter(t=>t.d===a.d).map(t=>[t.id,t.D+' × '+t.B,t.C,btn('stockFit:'+j+','+t.id,'选用','','link')])),'bopts'+j);
 }
-function axisControls(j){
+function axisControls(j,part=false){
  const a=c.axes[j],end=j===1&&(c.worm||c.right),rec=Plan.diam.find(d=>d>=Math.max(a.pre,a.minDia)&&d!==32);
- return kv('纯扭转初估',f(a.pre),'mm')+
+ const support=kv('纯扭转初估',f(a.pre),'mm')+
  tip('d₀ = ∛[16000 K T / (π [τ])]。先取标准直径，轮座开键槽后另计削弱。')+
- bearingFields(j)+field('seat'+j,end?'输入轴伸直径':'轮座直径')+
+ bearingFields(j)+(rec&&rec>a.d?btn('resize:'+j,'试用 Ø'+rec+' 轴颈并配轴承','','on full'):'');
+ const layout=field('seat'+j,end?'输入轴伸直径':'轮座直径')+
  (c.worm&&j===1?'':field('shoulder'+j,c.right&&j===1?'轴承挡肩高度':'定位肩高度')+field('relief'+j,'轮座缩短量'))+
  field('span'+j,'支点跨距')+field('where'+j,c.right&&j===1?'锥齿轮力点':'轮心距跨中')+
- (c.dual&&j===2?field('second','低速小轮距跨中'):'')+
- kv('按直径选键截面',a.kw+' × '+a.kh,'mm')+
+ (c.dual&&j===2?field('second','低速小轮距跨中'):'');
+ const key=kv('按直径选键截面',a.kw+' × '+a.kh,'mm')+
  kv('轴槽深 / 毂槽深',KeySeats.dimensions(a.seat).t1+' / '+KeySeats.dimensions(a.seat).t2,'mm')+
- (c.right&&j===2?midKeyControl():'')+field('keyLen'+j,c.dual&&j===2?(c.right?'斜齿侧键长':'高速侧键长'):'键长')+(c.dual&&!c.right&&j===2?field('secondKey','低速侧键长'):'')+
- (rec&&rec>a.d?btn('resize:'+j+','+rec,'试用 Ø'+rec+' 轴颈并配轴承','','on full'):'')+
- reveal('分段尺寸草图表',segments(j),'seg'+j)+reveal('力点与弯矩图',beamStudy(j),'beam'+j)+btn('locate:'+j,'查看轴向定位','axis','line full')+btn('keyCut:'+j,'沿键槽剖切','','line full')+tip(locationText(j));
+ (c.right&&j===2?midKeyControl():'')+field('keyLen'+j,c.dual&&j===2?(c.right?'斜齿侧键长':'高速侧键长'):'键长')+(c.dual&&!c.right&&j===2?field('secondKey','低速侧键长'):'');
+ const sketch=reveal('分段尺寸草图表',segments(j),'seg'+j);
+ const beam=reveal('力点与弯矩图',beamStudy(j),'beam'+j);
+ if(part){
+   const rows={s:block('轴径与支承',support),sp:block('轴肩与轮位',layout+sketch),k:block('平键与键槽',key)};
+   if(part==='s')return rows.s+rows.sp+rows.k+beam;
+   const first=part==='b'?'s':part;
+   return rows[first]+reveal('同轴其他参数',Object.entries(rows).filter(([name])=>name!==first).map(([,html])=>html).join('')+beam,'shaftMore'+j);
+ }
+ return support+layout+key+sketch+beam+btn('locate:'+j,'轴段与定位','axis','line full')+tip(locationText(j));
 }
 function lifeTable(a){
  return table(['支点','径向 N','轴向 N','P / N','寿命 h'],a.ends.map((t,i)=>[i?'B':'A',f(t.R,0),f(t.F,0),f(t.load,0),f(t.h,0)]))+

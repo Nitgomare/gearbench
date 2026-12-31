@@ -84,15 +84,17 @@ function materialsList(kind){
  const labels=keys.map(id=>field(base+id[1],!gear&&c.dual&&id==='k2'?'中间轴高速侧':parts[id])).join('');
  return field(base)+reveal(gear?'分别选择各轮材料':'分别选择各键材料',labels+(!gear&&c.dual?field('keyMatLow','中间轴低速侧'):'')+tip('选用单独材料后，修改默认值不会覆盖该项。'),base);
 }
-function axisSection(a,j){
- return '<div class="axisCard" data-focus="s'+j+' b'+j+' k'+j+'"><div class="caption"><h3>'+parts['s'+j]+'</h3>'+zoomButton('s'+j+',b'+j+',k'+j)+'</div>'+
+function axisSection(a,j,part=false){
+ const inputs=part?axisControls(j,part):'<div class="caption"><h3>'+parts['s'+j]+'</h3>'+zoomButton('s'+j+',b'+j+',k'+j)+'</div>'+
  (c.dual||c.worm?axisControls(j):
- field('d'+j)+field('b'+j,'轴承')+field('k'+j,'键宽 × 键高')+field('l'+j,'键长'))+
- lifeTable(a)+kv('键长下限估算',f(a.keyLower),'mm',a.keyShort)+kv('轴径下限估算',f(a.minDia),'mm',a.minDia>a.d)+kv('最大弯矩估算',f(a.moment),'N·m')+
+ field('d'+j)+field('b'+j,'轴承')+field('k'+j,'键宽 × 键高')+field('l'+j,'键长'));
+ const results=lifeTable(a)+kv('键长下限估算',f(a.keyLower),'mm',a.keyShort)+kv('轴径下限估算',f(a.minDia),'mm',a.minDia>a.d)+kv('最大弯矩估算',f(a.moment),'N·m')+
  compareLimit('扭转切应力',a.tau,s.tau,'MPa')+compareLimit('弯扭等效应力',a.stress,s.combined,'MPa')+
  compareLimit('键挤压',a.pressure,s.press,'MPa')+compareLimit('键剪切',a.shear,s.shear,'MPa')+
  kv('支反力上界',f(a.Ra,0)+' / '+f(a.Rb,0),'N')+kv('额定动载荷 C',a.C,'kN')+kv('等效动载荷',f(a.equiv,0),'N')+
- kv('基本额定寿命',f(a.life,0),'h',a.life<s.hours)+'</div>';
+ kv('基本额定寿命',f(a.life,0),'h',a.life<s.hours);
+ if(part)return inputs+block('强度与寿命',results);
+ return '<div class="axisCard" data-focus="s'+j+' b'+j+' k'+j+'">'+inputs+results+'</div>';
 }
 function coursePage(){
  const u=c.input,gears=c.dual?'g1 g2 g3 g4':'g1 g2',shafts=c.dual?'s1 s2 s3':'s1 s2';

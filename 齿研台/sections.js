@@ -65,17 +65,46 @@ function editSection(j,i,value){
  }
  return patch;
 }
+function locate(j,key=false,withParts=true){
+ const items=['s'+j,'sp'+j,'k'+j,'b'+j,'cap',...(c.dual?c.gears.slice(1).filter(g=>g.shaft===j).map(g=>'g'+g.j):['g'+j])].filter(has);
+ if(!has('s'+j))return toast('请先装入对应轴');
+ solo='';cut='train';explode=0;dim=run=false;bench.play(false,rate);bench.reset();display();bench.detail(items,j);bench.shaftParts(withParts);bench.focusParts([]);
+ const across=c.worm&&j===2||c.dual&&c.right&&j===1;
+ const axis=key?(across?'z':'x'):'y';
+ bench.view(axis==='x'?'side':axis==='z'?'front':'top');bench.scale(.9);transport();slice(axis);planeZero=true;updateSlice();
+}
 const segmentSelection=new Map();
+function selectedSegment(j){
+ return segmentSelection.get(s.mode+'-'+j)??shaftRows(j).findIndex(r=>r.kind);
+}
 function segmentEditor(j){
- const key=s.mode+'-'+j;
- const i=segmentSelection.get(key)??shaftRows(j).findIndex(r=>r.kind);
- return reveal('轴段长度',segmentFields(j,i),'length-'+key);
+ const opened=bench.sectionShaft===j&&planeAxis||solo==='seat'+j;
+ const a=c.axes[j];
+ return '<div class="shaftDuty">'+f(a.rpm)+' r/min<span>'+f(a.t)+' N·m</span></div><details id="shaftSection"'+(opened?' open':'')+'><summary data-do="locate:'+j+'">轴段长度<span class="openCut">剖开这根轴</span><span class="closeCut">收起</span></summary>'+
+ segmentFields(j,selectedSegment(j))+'</details>';
+}
+function openSection(j,key=false){
+ if(!has('s'+j))return toast('请先装入对应轴');
+ const withParts=bench.sectionShaft!==j&&solo!=='seat'+j||bench.withShaftParts;
+ active='s'+j;tab='params';
+ locate(j,key,withParts);
+ tree();editor();$('editor').scrollTop=0;
+ if(window.innerWidth<=860)$('shaftSection').scrollIntoView({block:'nearest'});
+}
+function markSection(j){
+ const target='segment:'+j+','+selectedSegment(j);
+ for(const b of document.querySelectorAll('.shaftMarks button'))b.classList.toggle('current',b.dataset.do===target);
 }
 function segmentFields(j,i){
  const rows=shaftRows(j),r=rows[i],a=c.axes[j],gap=s['relief'+j];
  const hint=r.kind==='reach'?'轴伸按轴承外端面至轴端计。':r.kind==='nose'||r.kind==='over'?'同步调整悬臂力点。':r.kind?'保持其余轴段长度，联动跨距和轮位。':'宽度由 '+a.b.id+' 决定。';
  const related=r.key&&r.kind!=='reach'?(r.key==='hubWidth'?'同步调整蜗轮轮毂宽。':r.key==='wormLength'?'':'同步调整该级齿宽。'):'';
- return '<section id="sectionFields"><div class="segmentNav" aria-label="选择轴段">'+
+ const seat=solo==='seat'+j,along=!seat&&(planeAxis==='x'||planeAxis==='z');
+ return '<section id="sectionFields"><div class="shaftViews">'+
+ btn('axial:'+j,'轴向定位','',!seat&&!along?'on':'','查看轴向定位')+
+ btn('keyCut:'+j,'沿键槽剖切','',along?'on':'')+btn('seat:'+j,'轴与键','',seat?'on':'','单独观察轴和键')+'</div>'+
+ (seat?'':'<label class="showParts"><input type="checkbox" id="shaftParts" '+(bench.withShaftParts?'checked':'')+'>显示轴上其他零件</label>')+
+ '<div class="segmentNav" aria-label="选择轴段">'+
  rows.map((q,k)=>btn('segment:'+j+','+k,k+1,'',i===k?'on':'',q.name)).join('')+'</div>'+
  kv('第 '+(i+1)+' 段　'+r.name,'Ø'+f(r.d,2),'mm')+
  (r.kind?'<div class="lengthEdit"><label>段长 mm <input id="segmentLength" type="number" min="0.001" step="0.001" value="'+(+r.l.toFixed(3))+'"></label>'+btn('length:'+j+','+i,'应用','','on')+'</div>':kv('标准宽度',f(r.l,3),'mm')+btn('part:b'+j,'改选轴承','','link'))+
@@ -85,18 +114,17 @@ function segmentFields(j,i){
 }
 function showSection(j,i){
  segmentSelection.set(s.mode+'-'+j,i);
+ if(solo==='seat'+j){openSection(j);return}
  active='s'+j;tab='params';tree();editor();
- const panel=$('sectionFields').closest('details');
- panel.open=true;
- panel.scrollIntoView({block:'nearest'});
+ markSection(j);
+ $('shaftSection').scrollIntoView({block:'nearest'});
 }
 function saveSection(j,i){
  const el=$('segmentLength');
  if(!el.checkValidity()||!el.value)return toast('请输入正数，最多三位小数');
  try{
-   const patch=editSection(j,i,el.valueAsNumber),inSection=planeAxis&&bench.sectionShaft===j;
-   const key=planeAxis==='x'||c.dual&&c.right&&j===1&&planeAxis==='z';
-   E.validate({...s,...patch});change(patch);if(inSection)locate(j,key);showSection(j,i);
+   const patch=editSection(j,i,el.valueAsNumber);
+   E.validate({...s,...patch});change(patch);showSection(j,i);
  }catch(e){toast(e.message)}
 }
 function modelBounds(s,c,j){
@@ -140,6 +168,6 @@ function segmentOverlay(host){
      const center=Math.max(step*mid,last+27);last=center;
      return '<button data-do="segment:'+j+','+k+'" title="'+names[k].name+'" style="'+css+':'+step*center+'px">'+(k+1)+'</button>';
    }).join('');
-   strip.innerHTML=ticks+marks;
+   strip.innerHTML=ticks+marks;markSection(j);
  };
 }

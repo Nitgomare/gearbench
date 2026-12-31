@@ -197,7 +197,7 @@ textarea{height:80px;resize:vertical}
 .shaftMarks i{height:36px;width:1px;background:#5375a6a3}
 .shaftMarks.vertical i{height:1px;width:36px}
 .shaftMarks button{pointer-events:auto;background:#f6faff;color:#1557af;font-size:12px;width:24px;height:24px;min-height:24px;padding:0;border:1px solid #87a9d9;border-radius:50%}
-.shaftMarks button:hover{color:white;background:#1761de}
+.shaftMarks button.current,.shaftMarks button:hover{color:white;background:#1761de}
 #sectionFields{margin-top:8px;padding:10px;background:#f3f7ff;border:1px solid #d5e4fe;border-radius:10px;margin-bottom:16px}
 .segmentNav,.lengthEdit,.lengthEdit label{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
 .segmentNav button{min-width:24px;padding:4px 6px}
@@ -206,3 +206,17 @@ textarea{height:80px;resize:vertical}
 
 .shaftMarks i:after{content:"";position:absolute;top:100%;height:calc(var(--reach) - 18px);border-left:1px dashed #3a608762}
 .shaftMarks.vertical i:after{height:0;top:0;right:100%;width:calc(var(--reach) - 18px);border-left:none;border-top:1px dashed #3a608762}
+
+.shaftDuty,#shaftSection summary,.shaftViews,.showParts{display:flex;align-items:center;gap:8px}
+.shaftDuty,#shaftSection summary{justify-content:space-between}
+.shaftDuty{font-size:12px;color:#526682}
+#shaftSection{margin:12px 0;padding:10px 0;border-block:1px solid var(--line)}
+#shaftSection summary{font-size:14px;list-style:none}
+#shaftSection summary::-webkit-details-marker{display:none}
+#shaftSection summary span{font-size:12px;color:#145abf;background:#edf4ff;padding:6px 10px;border-radius:7px}
+#shaftSection[open] .openCut,#shaftSection:not([open]) .closeCut{display:none}
+.shaftViews{gap:2px;background:#fff;border:1px solid #d5e4fe;border-radius:8px;padding:2px}
+.shaftViews button{flex:1 0 auto;font-size:12px;padding:5px 2px}
+.showParts{font-size:12px;cursor:pointer;margin:10px 0}
+.showParts input{width:16px;height:16px;accent-color:#1761de;margin:0}
+#sectionFields .segmentNav{margin:8px 0}

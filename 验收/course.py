@@ -50,7 +50,7 @@ with sync_playwright() as driver:
             }''')
             assert all(abs(a-b)<.1 for a,b in zip(result,[8,145,155,45,2.25])),result
             click('reset')
-        click('part:s2');click('tab:learn');click('locate:2')
+        click('part:s2');click('locate:2')
         assert ev('!!planeAxis && bench.detailActive && !$("planeBox").hidden')
         shot(mode+'定位')
         click('keyCut:2')

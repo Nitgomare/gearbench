@@ -159,7 +159,7 @@ with sync_playwright() as pw:
         if mode=='bevel':
             for j in (2,3):
                 page.evaluate("""j=>{
-                  action('part:s'+j);action('tab:learn');action('locate:'+j);bench.scale(j===2?1.38:1.45)
+                  action('part:s'+j);action('locate:'+j);bench.scale(j===2?1.38:1.45)
                 }""",j)
                 page.wait_for_timeout(600)
                 page.locator('#view').screenshot(path=str(screenshots/('套筒修正'+str(j)+'.png')))

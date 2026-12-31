@@ -10,14 +10,54 @@ with sync_playwright() as pw:
     ev=page.evaluate
     def click(k):
         page.locator('[data-do="'+k+'"]').first.click()
+    ev('''()=>{
+      const before=THREE.Scene.prototype.onBeforeRender;
+      THREE.Scene.prototype.onBeforeRender=function(...args){
+        if(this.getObjectByName('选轴预览')){window.viewScene=this;window.viewCamera=args[2]}
+        before.apply(this,args);
+      };
+      window.shownParts=()=>{
+        bench.picture();
+        const ids=new Set();
+        viewScene.traverseVisible(m=>{if(m.isMesh&&m.userData.id)ids.add(m.userData.id)});
+        return [...ids].sort();
+      };
+      window.highlighted=()=>{
+        bench.picture();
+        const meshes=viewScene.getObjectByName('选轴预览').children;
+        const ids=new Set();
+        viewScene.traverseVisible(m=>{if(m.isMesh&&meshes.some(x=>x.matrixWorld===m.matrixWorld))ids.add(m.userData.id)});
+        return [...ids].sort();
+      };
+    }''')
+    x,y=ev('''()=>{
+      startCase('demo',false);action('cut:train');action('view:top');bench.picture();
+      const r=$('view').getBoundingClientRect();
+      const p=new THREE.Vector3(c.a,0,s.span/2+45).project(viewCamera);
+      return [r.left+(1+p.x)*r.width/2,r.top+(1-p.y)*r.height/2]
+    }''')
+    page.mouse.move(x,y)
+    page.wait_for_timeout(300)
+    assert ev("!active&&highlighted().includes('s2')"),ev('highlighted()')
+    page.mouse.move(12,12)
+    assert not ev('highlighted()')
     for mode in ['demo','parallel','worm','bevel']:
         ev('m=>startCase(m,false)',mode)
         for j in range(1,ev('c.axes.length')):
-            ev('j=>action("part:s"+j)',j)
+            row=page.locator('[data-part="s'+str(j)+'"]')
+            row.hover()
+            assert 's'+str(j) in ev('highlighted()'),(mode,j)
+            row.click()
+            page.locator('#rightnav').hover()
+            assert 's'+str(j) in ev('highlighted()')
+            assert ev("!$('editor').textContent.includes('零件设计手册')&&!$('editor').textContent.includes('查看键槽')")
             assert ev("""!!$('sectionFields')&&!$('sectionFields').closest('details').open"""),(mode,j)
-            ev('action("tab:learn")')
-            assert ev("""!$('sectionFields')&&!$('editor').querySelector('input,select,[data-do^="segment:"]')&&$('editor').textContent.includes('逐段看定位')""")
-            ev('j=>action("locate:"+j)',j)
+            page.locator('#shaftSection summary').click()
+            assert ev("tab==='params'&&$('shaftParts').checked&&!!planeAxis&&bench.detailActive")
+            assert 'b'+str(j) in ev('shownParts()')
+            page.locator('#shaftParts').uncheck()
+            expected=['g1','s1'] if mode=='worm' and j==1 else ['s'+str(j)]
+            assert ev('shownParts()')==expected,(mode,j,ev('shownParts()'))
             page.wait_for_timeout(420)
             assert ev("""j=>{
               const buttons=[...document.querySelectorAll('.shaftMarks button')];
@@ -38,8 +78,12 @@ with sync_playwright() as pw:
               }finally{s=original;c=E.compute(s)}
               return true
             }""",j),(mode,j)
-        print(mode,'投影和长度反算通过')
-    ev("action('part:s2');action('tab:learn');action('locate:2')")
+            page.locator('#shaftParts').check()
+            assert 'b'+str(j) in ev('shownParts()')
+            click('tab:learn')
+            assert ev("""!$('sectionFields')&&!$('editor').querySelector('input,select,[data-do^="segment:"],[data-do^="locate:"],[data-do^="keyCut:"]')&&$('editor').textContent.includes('逐段看定位')&&!planeAxis""")
+        print(mode,'选轴、显隐、投影和长度反算通过')
+    ev("action('part:s2');action('locate:2')")
     click('segment:2,3')
     assert ev('''tab==="params"&&active==="s2"&&$('sectionFields').closest('details').open&&$('segmentLength').value==="12.5"''')
     page.locator('#segmentLength').fill('16')
@@ -58,7 +102,20 @@ with sync_playwright() as pw:
     page.locator('#sectionFields [data-do="segment:2,3"]').click()
     page.locator('#segmentLength').fill('16')
     page.locator('#segmentLength').press('Enter')
-    assert ev("s.span2===173.74&&!bench.detailActive&&!planeAxis&&tab==='params'")
+    assert ev("s.span2===173.74&&bench.sectionShaft===2&&planeAxis==='y'&&tab==='params'")
+    page.locator('#shaftParts').uncheck()
+    click('keyCut:2')
+    assert ev("planeAxis==='x'&&!bench.withShaftParts&&$('segmentLength').value==='16'")
+    click('undo')
+    assert ev("planeAxis==='x'&&!bench.withShaftParts&&$('segmentLength').value==='12.5'")
+    click('axial:2')
+    assert ev("planeAxis==='y'&&bench.sectionShaft===2")
+    click('seat:2')
+    assert ev("solo==='seat2'&&!planeAxis")
+    click('axial:2')
+    assert ev("!solo&&planeAxis==='y'&&bench.sectionShaft===2")
+    page.locator('#shaftSection summary').click()
+    assert ev("!planeAxis&&!bench.detailActive&&!$('shaftSection').open")
     click('tab:learn')
     assert ev("!$('segmentLength')&&$('editor').textContent.includes('中部轴环')")
     ev("startCase('bevel',false)")

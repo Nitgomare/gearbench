@@ -66,7 +66,7 @@ function createBench(host,onPick){
    sectionLines.visible=true;dirty=true;
  }
  function clip(axisName,amount=50,flip=false,origin=false){
-   slicing=axisName;clearTimeout(contourTimer);sectionLines.visible=filled.visible=false;
+   const switching=!!slicing!==!!axisName;slicing=axisName;if(switching&&world)paintSelection();clearTimeout(contourTimer);sectionLines.visible=filled.visible=false;
    if(axisName){
      const bounds=new T.Box3(),box=new T.Box3();
      world.updateMatrixWorld(true);
@@ -209,7 +209,7 @@ function createBench(host,onPick){
      }
    }
  }
- let showRollers=false,moveInput=()=>{},studyIds=[],detailIds=null,detailShaft=0;
+ let withShaftParts=true,hovered='',showRollers=false,moveInput=()=>{},studyIds=[],detailIds=null,detailShaft=0;
  function stand(base,Y){
    const right=c.dual&&c.right,mount=group(base);
    mount.name='motorStand';
@@ -342,10 +342,43 @@ function createBench(host,onPick){
       if((c.dual&&c.right)&&j===1)g.rotation.x=a;else g.rotation.z=a;
     }
   }
+  // 仅为当前预览轴复用网格。只给被箱体等遮住的部分叠加半透明颜色。
+  const highlight=new T.Group(),tint=new T.MeshBasicMaterial({color:0x178bff,transparent:true,opacity:.62,depthWrite:false,depthFunc:T.GreaterDepth});
+  highlight.name='选轴预览';scene.add(highlight);
+  let previewNode=null;
+  function shaftId(id){
+    return /^s[123]$/.test(id)?id:c?.worm&&id==='g1'?'s1':'';
+  }
+  function paintSelection(){
+    const id=hovered||shaftId(active),node=id&&nodes[id]?.visible&&!solo&&!detailIds&&!slicing?nodes[id]:null;
+    if(node!==previewNode){
+      previewNode=node;highlight.clear();
+      const copy=o=>{
+        if(!o.isMesh)return;
+        const g=new T.Mesh(o.geometry,tint);
+        g.matrixAutoUpdate=g.matrixWorldAutoUpdate=false;g.matrixWorld=o.matrixWorld;
+        highlight.add(g);
+      };
+      if(node){
+        node.traverseVisible(copy);
+        if(c.worm&&id==='s1')nodes.g1.traverseVisible(copy);
+      }
+    }
+    for(const m of Object.values(mats)){
+      const part=m.userData.id,err=c.issues.some(i=>i.level==='stop'&&i.id===part);
+      const picked=id&&shaftId(part)===id&&!detailIds&&!solo&&!slicing;
+      m.emissive.set(picked?(err?0xeb5720:0x0979e6):err?0x9e2418:hovered?0x000000:studyIds.includes(part)?0x164e88:active===part?0x073962:0x000000);
+    }
+    invalidate();
+  }
+  function preview(id){
+    const next=shaftId(id);
+    if(next!==hovered){hovered=next;paintSelection()}
+  }
   function visible(){
     moveInput.inspect?.(detailIds?.length===1&&detailIds[0]==='coupling'&&showRollers);
     for(const [id,g] of Object.entries(nodes)){
-      g.visible=detailIds?detailIds.includes(id)&&s.installed.includes(id):solo.startsWith('seat')?(id==='s'+solo[4]||id==='k'+solo[4]&&s.installed.includes(id)):solo?id===solo:s.installed.includes(id)&&
+      g.visible=detailIds?detailIds.includes(id)&&s.installed.includes(id)&&(!detailShaft||withShaftParts||shaftId(id)==='s'+detailShaft):solo.startsWith('seat')?(id==='s'+solo[4]||id==='k'+solo[4]&&s.installed.includes(id)):solo?id===solo:s.installed.includes(id)&&
         (cut==='all'||(cut==='open'&&id!=='lid'&&id!=='bolts')||(cut==='train'&&!['lid','base','cap','bolts','aux'].includes(id)));
     }
     if(nodes.cap)nodes.cap.children.forEach(o=>{o.visible=!detailShaft||o.userData.shaft===detailShaft});
@@ -364,10 +397,7 @@ function createBench(host,onPick){
       if(id==='bolts'&&v.y<0)g.position.y-=drop;
     }
     if(slicing){clearTimeout(contourTimer);sectionLines.visible=filled.visible=false;contourTimer=setTimeout(contours,95)}
-    for(const m of Object.values(mats)){
-      const id=m.userData.id,err=c.issues.some(i=>i.level==='stop'&&i.id===id);
-      m.emissive.set(err?0x9e2418:studyIds.includes(id)?0x164e88:active===id?0x073962:0x000000);
-    }
+    paintSelection();
     floor.visible=!solo&&!detailIds;grid.visible=floor.visible;axis.visible=dim&&!solo&&!detailIds;invalidate();
   }
   function cameraPose(){
@@ -405,7 +435,7 @@ function createBench(host,onPick){
   }
   new ResizeObserver(resize).observe(host);resize();
   function rebuild(state,calc,reset=false){
-    playing=false;angle=0;
+    hovered='';playing=false;angle=0;
     if(reset||!calc.input.chain)showRollers=false;
     if(reset){detailIds=null;detailShaft=0;clip(null)}
     if(calc.dual||calc.worm){
@@ -463,11 +493,31 @@ function createBench(host,onPick){
     requestAnimationFrame(draw);
   }
   requestAnimationFrame(draw);
-  let drag=null;
+  let drag=null,hoverEvent=null;
+  const ray=new T.Raycaster(),shaftBox=new T.Box3();
+  function pickPart(e,hover=false){
+    const rect=canvas.getBoundingClientRect();
+    ray.setFromCamera({x:2*(e.clientX-rect.left)/width-1,y:1-2*(e.clientY-rect.top)/height},camera);
+    // 只有射线经过轴的包围盒才检查整机遮挡。
+    if(hover&&!Object.entries(nodes).some(([id,g])=>g.visible&&shaftId(id)&&ray.ray.intersectsBox(shaftBox.setFromObject(g))))return;
+    const hit=ray.intersectObjects(Object.values(nodes).filter(g=>g.visible),true).find(h=>!slicing||plane.distanceToPoint(h.point)>=0);
+    return hit?.object.userData.id;
+  }
+  function previewCanvas(){
+    const e=hoverEvent;hoverEvent=null;
+    if(e&&!drag&&!playing&&!solo&&!detailIds&&!slicing)preview(pickPart(e,true));
+  }
+  canvas.onpointerleave=()=>{hoverEvent=null;preview('')};
   canvas.oncontextmenu=e=>e.preventDefault();
-  canvas.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY,moved:0,pan:e.button!==0||e.shiftKey};canvas.setPointerCapture(e.pointerId)};
+  canvas.onpointerdown=e=>{hoverEvent=null;preview('');drag={x:e.clientX,y:e.clientY,moved:0,pan:e.button!==0||e.shiftKey};canvas.setPointerCapture(e.pointerId)};
   canvas.onpointermove=e=>{
-    if(!drag)return;
+    if(!drag){
+      if(e.pointerType==='mouse'&&!playing&&!solo&&!detailIds&&!slicing){
+        if(!hoverEvent)requestAnimationFrame(previewCanvas);
+        hoverEvent=e;
+      }
+      return;
+    }
     const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
     drag.moved+=Math.abs(dx)+Math.abs(dy);drag.x=e.clientX;drag.y=e.clientY;
     if(drag.pan)focus.add(V(-dx,dy,0).applyQuaternion(camera.quaternion).multiplyScalar(extent/height/zoom));
@@ -477,10 +527,8 @@ function createBench(host,onPick){
   canvas.onpointercancel=()=>drag=null;
   canvas.onpointerup=e=>{
     if(drag&&drag.moved<5&&!drag.pan){
-      const rect=canvas.getBoundingClientRect(),ray=new T.Raycaster();
-      ray.setFromCamera({x:2*(e.clientX-rect.left)/width-1,y:1-2*(e.clientY-rect.top)/height},camera);
-      const hit=ray.intersectObjects(Object.values(nodes).filter(g=>g.visible),true).find(h=>!slicing||plane.distanceToPoint(h.point)>=0);
-      if(hit)onPick(hit.object.userData.id);
+      const id=pickPart(e);
+      if(id)onPick(id);
     }
     drag=null;
   };
@@ -490,16 +538,19 @@ function createBench(host,onPick){
     if(!detailIds)return;
     showRollers=false;detailIds=null;detailShaft=0;pose();visible();view('iso');
   }
-  return {clip,rebuild,view,fit,scale,thumbnail,exitDetail,get sectionShaft(){return detailShaft},get detailActive(){return !!detailIds},matchesDetail(ids){return detailIds?.some(id=>ids.includes(id))},
+  return {clip,rebuild,view,fit,scale,thumbnail,exitDetail,preview,
+    get withShaftParts(){return withShaftParts},
+    shaftParts(flag){if(detailShaft&&flag!==withShaftParts){withShaftParts=flag;visible()}},
+    get sectionShaft(){return detailShaft},get detailActive(){return !!detailIds},matchesDetail(ids){return detailIds?.some(id=>ids.includes(id))},
     get chainDetail(){return !!c.input.chain&&detailIds?.length===1&&detailIds[0]==='coupling'},
     get showRollers(){return showRollers},
     inspectChain(on){showRollers=on;visible()},
     detail(ids,j=0){
-      detailShaft=j;detailIds=ids;studyIds=ids;pose();
+      withShaftParts=true;detailShaft=j;detailIds=ids;studyIds=ids;pose();
       if(ids[0][0]==='s'){yaw=c.dual&&c.right&&ids[0]==='s1'?-.15:-1.22;pitch=.6}
       visible();fit();
     },
-    select(id){if(id)exitDetail();active=id;studyIds=[];visible()},
+    select(id){hovered='';if(id)exitDetail();active=id;studyIds=[];visible()},
     focusParts(ids){if(studyIds.join()===ids.join())return;studyIds=ids;visible()},
     show(mode,id,amount,guide){
       if(mode!==cut||id||amount||detailIds?.some(k=>!s.installed.includes(k)))exitDetail();

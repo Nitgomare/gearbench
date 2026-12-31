@@ -1,7 +1,4 @@
 const dualBoundary='轴段与支点按输入尺寸估算。三维图保留典型装配。齿根按 Lewis 当量齿数筛查，齿面按简化线接触估算。轴承按两端较不利载荷筛查。未覆盖疲劳安全系数、精确滚道载荷、刚度、公差、全部实体干涉和装拆路径。';
-function seatAction(j){
- return btn('seat:'+j,solo==='seat'+j?'返回装配':'查看键槽','axis','on full','隔离轴和键，检查键槽');
-}
 function dualFields(stage){
  if(stage===1)return field('m1',c.right?'大端模数':'法向模数')+fields('z1','z2','width1')+(c.right?kv('小轮分锥角',f(c.delta*180/Math.PI),'°')+kv('锥距',f(c.R),'mm')+tip('锥齿轮按试选尺寸计算。图示保留 26 / 65 齿原总装。'):field('beta1')+kv('高速级中心距',f(c.a1),'mm'));
  return field('m2','法向模数')+field('z3','主动轮齿数')+field('z4','从动轮齿数')+field('width2','低速齿宽')+
@@ -12,20 +9,22 @@ function dualParams(){
  const id=active,j=id.startsWith('sp')?+id[2]:+id[1],kind=id[0];
  if(!id)return coursePage();
  let body='';
- if(c.worm&&kind==='g')body=wormFields()+btn('choose','选配蜗杆副','edit','line full');
+ if(c.worm&&kind==='g')body=wormFields()+btn('choose','选配蜗杆副','edit','line full')+btn('locate:'+j,'轴段与定位','axis','link');
  else if(kind==='g'){
    const u=c.gears[j];
    body=dualFields(j<=2?1:2)+block('当前齿轮',kv(u.cone?'大端分度圆':'分度圆',f(u.r*2),'mm')+
      (u.cone?kv('中点分度圆',f(2*u.r*(1-u.w/(2*c.R))),'mm'):kv('齿顶圆 / 齿根圆',f(2*(u.r+u.m))+' / '+f(2*u.root),'mm'))+
      kv('轮毂配合直径',u.seat,'mm')+kv('圆周力',f(u.ft),'N')+kv('径向力',f(u.fr),'N')+kv('轴向力幅值',f(u.fa),'N')+kv('齿根弯曲估算',f(u.lewis),'MPa',u.lewis>s.bend))+
-     btn('choose','选配齿轮副','edit','line full')+btn('locate:'+u.shaft,'查看轴向定位','axis','line full')+seatAction(u.shaft);
+     btn('choose','选配齿轮副','edit','line full')+btn('locate:'+u.shaft,'查看轴向定位','axis','line full');
  }else if(Number.isFinite(j)){
    const u=c.axes[j];
-   body=kv('安装部位',parts['s'+j])+kv('转速',f(u.rpm),'r/min')+kv('转矩',f(u.t),'N·m')+seatAction(j)+axisSection(u,j);
+   const shaft=id==='s'+j;
+   body=(shaft?'':kv('安装部位',parts['s'+j])+btn('locate:'+j,'轴段与定位','axis','link')+kv('转速 / 转矩',f(u.rpm)+' r/min　'+f(u.t),'N·m'))+
+     axisSection(u,j,id.startsWith('sp')?'sp':kind);
  }else body=id==='motor'?motorFields():id==='coupling'?inputFields():housingFields();
  return btn('overview','返回课程设计','edit','link')+'<div class="pair" style="margin-top:14px"><h2>'+parts[id]+'</h2>'+badge(has(id)?'已安装':'待装入',has(id)?'':'note')+'</div>'+
- '<div class="wide">'+btn('solo',solo?'退出局部':'单件观察','box','line')+(has(id)?btn('remove:'+id,'拆下','remove','line danger'):btn('install:'+id,'装入','add','primary'))+'</div>'+(id==='s'+j?segmentEditor(j):'')+tip(modelNote)+btn('tab:learn','零件设计手册','book','on full')+materialFields(id)+body+
- c.issues.map((q,i)=>q.id===id&&!(c.right&&id==='k2'&&q.level==='warn')?issue(q,i):'').join('')+block('设计知识','<p class="muted">'+topic(id)[1]+'</p>',btn('tab:learn','展开','book','link'));
+ '<div class="wide">'+btn('solo',solo?'退出局部':'单件观察','box','line')+(has(id)?btn('remove:'+id,'拆下','remove','line danger'):btn('install:'+id,'装入','add','primary'))+'</div>'+(id==='s'+j?segmentEditor(j):tip(modelNote))+materialFields(id)+body+
+ c.issues.map((q,i)=>q.id===id&&!(c.right&&id==='k2'&&q.level==='warn')?issue(q,i):'').join('');
 }
 function dualCheck(){
  return '<div class="pair"><h2>方案检查</h2>'+btn('formula','计算过程','doc','link')+'</div>'+
