@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; script-src 'sha256-GBIpVBJIUGJdN0Bp45SXS/eHaMdHOQuAfJ0IAPEh/9g=' 'sha256-05sV4v9sPLNjfBqL1W5WzaMUQzqloOWYVlPR7i5nJNY=' 'sha256-hO9+W5zX897fL0e/lRw9MR1nj+oTMcY4U9CkFZmsWwM=' 'sha256-n5/Wxzg+2//0CgI8Efri28apEumgXxMtkVSz8lpe1ig=' 'sha256-W2VFwYJ0eCUr4xg53ge74Ro0V9E6Rg7HE3M80Ny7wPE=' 'sha256-x6D57ZGFAvckLjeHIRI7/aaILm/9/gOJ/hIkvUfBg0w=' 'sha256-0fLSGR0fibUSnXnlz0TrpliKAibmV+rpZwzuJa5cFdI=' 'sha256-HR0NNH3ws76eC2x+MSfGvKeahGiqbsv9SwYP0Y8FAaw=' 'sha256-kBSPhTyfD6/Baij/b3hrKIu59kvZHt8sA967aijwpHE=' 'sha256-5MBsiWYUmU1zHYZ78FN6XxQvcJRCrKMpgwKkyZUyoAI=' 'sha256-IUyO2RqdL6yNa0Ads5GGwu0GRReS9Fv3UILlPRM1TwE=' 'sha256-x5Sf9edw8B74abSenDCZJeCSpa10myrm8rm3urwnGcI=' 'sha256-dUfLkkhM9hBlqKYy/AArfGy9e0yeSie29XxQ8hh0tGM=' 'sha256-i7CVUmDlzR9M7m33D+e54eMdGlrgY4oLhhtENDeJzmw=' 'sha256-oupYQ4sdpDENzr0cgBppovgo/RrN8qAaWOyAGBTVMCY=' 'sha256-8HBGRaUVxdMnnubAGv3Sa8F6ayUFtfOhmj3rziLvY2E=' 'sha256-eqRqBtRwyOpeY5CiR2NLFrajH25gnR99e1ce+oXU84o=' 'sha256-v/LlBXh0IYxzXbLCvFSzNpyqSFbprMm/4GEp8KMT6oY='; style-src 'self' file: 'unsafe-inline'; connect-src 'none';object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; script-src 'sha256-GBIpVBJIUGJdN0Bp45SXS/eHaMdHOQuAfJ0IAPEh/9g=' 'sha256-05sV4v9sPLNjfBqL1W5WzaMUQzqloOWYVlPR7i5nJNY=' 'sha256-hO9+W5zX897fL0e/lRw9MR1nj+oTMcY4U9CkFZmsWwM=' 'sha256-n5/Wxzg+2//0CgI8Efri28apEumgXxMtkVSz8lpe1ig=' 'sha256-W2VFwYJ0eCUr4xg53ge74Ro0V9E6Rg7HE3M80Ny7wPE=' 'sha256-x6D57ZGFAvckLjeHIRI7/aaILm/9/gOJ/hIkvUfBg0w=' 'sha256-0fLSGR0fibUSnXnlz0TrpliKAibmV+rpZwzuJa5cFdI=' 'sha256-HR0NNH3ws76eC2x+MSfGvKeahGiqbsv9SwYP0Y8FAaw=' 'sha256-baiRMTI+X1HLLslEJ50TCyOXDH9WLdQVVrwo4nWwMq4=' 'sha256-PJxuPXB1jtU3BOUnjA4A+jBNfZe8Vq7gjmRADBw3WrA=' 'sha256-IUyO2RqdL6yNa0Ads5GGwu0GRReS9Fv3UILlPRM1TwE=' 'sha256-x5Sf9edw8B74abSenDCZJeCSpa10myrm8rm3urwnGcI=' 'sha256-dUfLkkhM9hBlqKYy/AArfGy9e0yeSie29XxQ8hh0tGM=' 'sha256-i7CVUmDlzR9M7m33D+e54eMdGlrgY4oLhhtENDeJzmw=' 'sha256-oupYQ4sdpDENzr0cgBppovgo/RrN8qAaWOyAGBTVMCY=' 'sha256-8HBGRaUVxdMnnubAGv3Sa8F6ayUFtfOhmj3rziLvY2E=' 'sha256-P8XZ+uc16yctJjaSN5vmzWSQ5wYBKgTnSJTniiyqBV0=' 'sha256-xY1mgQzSrE34C52aQnuxTuLbkKwWRYaeplJQH/qAFX4='; style-src 'self' file: 'unsafe-inline'; connect-src 'none';object-src 'none'">
 <title>齿研台 | 减速器教学沙盘</title>
 <style>*{box-sizing:border-box}
 :root{--line:#e0e5ec;--ink:#1c2a3c;--sub:#5e6e82;--blue:#155ccc;--tint:#eaf2ff;--green:#147457;--red:#c2372a;--amber:#9b5800;--radius:8px;--shadow:0 3px 14px #253c6010,0 1px 3px #2037510b;font:14px/1.55 "Segoe UI","Microsoft YaHei UI","Microsoft YaHei",sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
@@ -1062,7 +1062,7 @@ function sectionFill(T,lines,start,axis,id,out,colors){
  }
  events.sort((l,r)=>l[0]-r[0]);
  const active=new Set(),point=[0,0,0];
- const color=new T.Color(id.startsWith('sp')?0xe6b06d:id.startsWith('s')?0x7196b8:id.startsWith('k')?0xf2773e:id.startsWith('g')?0xe7c589:/^b\d/.test(id)?0xb6ccd8:0x739eb0);
+ const color=new T.Color(id.startsWith('sp')?0x62bcae:id.startsWith('s')?0x7196b8:id.startsWith('k')?0xf2773e:id.startsWith('g')?0xe7c589:/^b\d/.test(id)?0xb6ccd8:0x739eb0);
  const push=(x,e)=>{
    point[k]=fixed;point[a]=x;point[b]=e.y+(x-e.x)*e.m;
    out.push(...point);colors.push(color.r,color.g,color.b);
@@ -1083,8 +1083,29 @@ const Machines=(()=>{
  // 在分度圆中面折算齿顶方位。两级相位余量由原模型的齿顶点统计得到。
  const base2=-2.596, tau=2*Math.PI;
  const cadPose=[0,(18*tau+65*base2+.428)/26,base2,(9.5*tau+1.407-20*base2)/78];
+ // 总装图中三只套筒的外径等于轮孔直径，端部伸入轮孔。保留原轴和轮毂，
+ // 按轮毂端面至相邻挡油件或轴承内圈的实际净距重建套筒。坐标为 [半径, Z]。
+ const sleeves={
+   69:{bore:16.05,outer:[[20,-61.5],[20,-58],[24,-58],[24,-48.5]]},
+   93:{bore:16.05,outer:[[24,54.5],[24,58],[25.5,58],[27.5,59],[25.5,60],
+     [27.5,61],[25.5,62],[27.5,63],[20,63],[20,70.5]]},
+   75:{bore:22.55,outer:[[30,-65.5],[30,-60.5],[40.5,-60.5],[42.5,-59.5],
+     [40.5,-58.5],[42.5,-57.5],[40.5,-56.5],[42.5,-55.5],[35,-55.5],[35,-54.5]]}
+ };
+ function sleeveGeometry(id){
+   const {bore,outer}=sleeves[id],lo=outer[0][1],hi=outer.at(-1)[1];
+   const profile=[[bore,lo],...outer,[bore,hi],[bore,lo]];
+   const geo=new THREE.LatheGeometry(profile.map(([r,z])=>new THREE.Vector2(r,z)),96);
+   geo.rotateX(Math.PI/2);
+   if(id===75)geo.translate(150,0,0);
+   return geo;
+ }
  function referenceGeometry(id){
   if(cache.has(id))return cache.get(id);
+  if(sleeves[id]){
+    const geo=sleeveGeometry(id);
+    geo.computeBoundingBox();geo.userData.reference=id;cache.set(id,geo);return geo;
+  }
   const [count,data]=ReferenceMeshes[id],bytes=Uint8Array.from(atob(data),ch=>ch.charCodeAt(0));
   const dv=new DataView(bytes.buffer),pos=new Float32Array(count*3),normal=new Float32Array(count*3);
   for(let i=0;i<count;i++)for(let k=0;k<3;k++){
@@ -2117,14 +2138,15 @@ function locationText(j){
  if(c.worm)return j===1?'螺旋段与轴制成一体。两侧台阶经隔套抵住内圈，外圈由两端盖止口限位。轴伸键连接输入件。':'蜗轮毂一面靠轴肩，另一面经套筒抵住轴承内圈。调整两侧垫片时，同时核对蜗轮中间平面与蜗杆轴线。';
  if(c.right&&c.dual)return [
  '小锥齿轮悬臂布置。轮毂靠轴肩和轴端挡板双向限位，挡板螺钉拧入轴端盲孔。沿输入方向找轴伸键、两只轴承、挡油套和小锥齿轮。调整套杯位置改变安装距，端盖垫片调整轴承游隙。',
- '两轮分居中部轴环两侧。小斜齿轮外侧由隔套和挡油件抵住内圈，大锥齿轮侧由挡油套压紧。两把键各自传扭。',
+ '两轮的内侧端面分别靠住中部轴环。小斜齿轮外侧由套筒压住轮毂端面，经挡油件接到轴承内圈。大锥齿轮外侧由挡油套直接压住轮毂端面。两把键各自传扭。',
  '大斜齿轮一侧贴轴肩，另一侧靠套筒与轴承内圈。检查输出轴伸的连接位置及透盖密封。'][j-1];
  if(c.dual)return ['高速小轮靠右侧轴肩，左侧由套筒压向轴肩。轴伸端的键将动力引入。','高速大轮和低速小轮从两端分别装入，靠中部轴环相向定位。两端套筒各自抵住相邻内圈。','大轮靠左侧轴肩，右侧套筒接至内圈。右端轴伸传出转矩。'][j-1];
  return '轮毂一端靠轴肩，另一端用套筒抵住内圈。平键两侧传扭，检查轴肩过渡圆角与轮毂倒角。';
 }
 function topic(id){
  const j=shaftIndex(id),a=c.axes[j];
- if(id.startsWith('sp'))return ['套筒压在哪里','从轮毂端面沿套筒追到内圈。应能画出连续的接触路径。','套筒外径应避开保持架、密封和外圈。轮座略短于轮毂，保证端面能压紧。','套筒若同时碰到内外圈会发生什么？','两圈相对转动时产生摩擦和发热。剖开后看套筒外缘与外圈的间隙。','15.2、13.6'];
+ if(c.worm&&id==='sp1')return ['蜗杆两侧的隔套','蜗杆与轴制成一体。隔套从螺旋段两侧的台阶接到轴承内圈。','核对台阶、隔套和内圈端面是否依次贴合，避开保持架。','隔套能压在滚子上吗？','不能。隔套应抵住随轴转动的内圈端面。','11、13.6、15.2'];
+ if(id.startsWith('sp'))return ['套筒压在哪里','剖面中青绿色为套筒，黄色为齿轮。沿轴向看两者的接触面。套筒靠齿轮一端的外径要大于轮孔直径，越过孔口倒角，压在轮毂端面上。','轮座略短于轮毂，避免套筒先顶住轴肩。轴承一端只抵住内圈，留出保持架和外圈的间隙。','套筒外径等于轮孔直径能定位吗？','两者没有可传递轴向力的环形接触面。剖切后检查套筒端面与轮毂端面是否贴合，套筒不能伸进轮孔。','15.2、13.6'];
  if(/^s\d/.test(id))return ['先定最小直径，再画阶梯轴','取材料和许用切应力，按转矩初估。由轴端向内安排密封、轴承、套筒和轮毂，确定装入方向。','当前纯扭转初估 '+f(a.pre)+' mm。跨距和力点确定后按弯扭合成复核。检查键槽削弱、圆角应力集中和挠度。','为什么不能全轴都取初估直径？','轴承孔径、装拆次序和轴肩高度限制各段直径。弯矩大的危险截面还要验算疲劳。','15.2–15.3，王军 PDF 49–55'];
  if(/^b\d/.test(id))return [a.b.roller?'成对圆锥滚子轴承':'深沟球轴承','按径向载荷、轴向载荷、转速及刚度初选类型。按轴颈选内径，查宽度、外径、安装尺寸及额定动载荷。',a.b.roller?'单列只能承受一个方向的轴向力。检查两只轴承的方向与派生力。用端盖垫片调整游隙，避免受热后卡紧。':'短轴可用两端分别限制一个方向的布置，预留热伸长余量。长轴宜比较一端固定、一端游动方案。','寿命不足先换更大内径吗？','先查两端载荷、跨距和转速。可以比较同孔径的不同系列，换型后复查轴肩、座孔、端盖和装拆空间。','13.3–13.6，徐起贺 PDF 63–67'];
  if(/^k\d/.test(id))return ['键和键槽','按安装段直径查 b、h 和槽深，按轮毂长度选标准键长。普通平键两侧为工作面，顶部有间隙。','A 型键有效长度为 L − b。按挤压和剪切两项检查，短键不足时先检查是否有延长空间。','拆去键，轮毂为何仍可能不能轴向移动？','轴肩和套筒仍在。平键负责周向固定，轴向定位要看轮毂两个端面。','6.1、15.2，王军 PDF 179–180'];
@@ -2582,7 +2604,7 @@ function report(){
  btn('csv','零件清单 CSV','','line')+btn('print','打印 / PDF','','line')+btn('export','导出报告','doc','primary'));
 }
 function help(){
- dialog('help','使用帮助与计算依据','<h3>开始一堂课</h3><p>右侧「课程设计」从工况到复核连续填写。按回车应用修改。点「局部观察」查看对应组件，双击模型恢复。上方四个机型可直接切换。点「新建」选择练习，切换机型会记住本窗口各机型的上次编辑。新建会重新开始。打开任务书了解目标。</p><h3>操作模型</h3><p>工具栏的对比可标记当前方案。二维图中可以打开支点反力与弯矩图，拖动齿轮偏移并预览寿命变化。</p><p>左键拖动旋转，滚轮缩放，右键拖动平移。双击回到轴测图。点击「剖切」选择 X、Y、Z，拖动剖面，切换保留方向。选中轴后进入「手册」，可以剖开整根轴系。静止时显示剖面填充，运动时只裁切表面。开盖仅隐藏上箱盖与箱体紧固件，传动链隐藏整个箱体。单件观察可预览未安装的零件。</p><p>从零件库拖到装配区会自动吸附到指定轴位。每种组件对应一个工位。选中后可改规格或拆下。调整轴径后可保留不匹配的型号进行改错。</p><p>空格试转或暂停，Ctrl+Z 撤销，Ctrl+Y 重做，Ctrl+S 下载方案。演示速度与工况转速分开设置。装配冲突阻止试转，校核警告允许演示。</p><h3>文件与隐私</h3><p>所有计算都在本机完成。浏览器允许时暂存最近一次修改，下载 JSON 可跨电脑继续。报告包含当前视角和实验结论，请勿填写个人信息。</p><h3>教学边界</h3><p>'+(c.worm?wormBoundary:c.dual?dualBoundary:sourceText+visualText)+'</p><p class="micro">一级轴承参数参考 EICAC，主案例查王军等第十四章，平键截面参考 DIN 6885，寿命公式参考 NTN。详见随附使用手册。齿研台 4.0</p>',btn('formula','计算过程','doc','line')+btn('new','切换任务','layers','primary'));
+ dialog('help','使用帮助与计算依据','<h3>开始一堂课</h3><p>右侧「课程设计」从工况到复核连续填写。按回车应用修改。点「局部观察」查看对应组件，双击模型恢复。上方四个机型可直接切换。点「新建」选择练习，切换机型会记住本窗口各机型的上次编辑。新建会重新开始。打开任务书了解目标。</p><h3>操作模型</h3><p>工具栏的对比可标记当前方案。二维图中可以打开支点反力与弯矩图，拖动齿轮偏移并预览寿命变化。</p><p>左键拖动旋转，滚轮缩放，右键拖动平移。双击回到轴测图。点击「剖切」选择 X、Y、Z，拖动剖面，切换保留方向。选中轴后进入「手册」，可以剖开整根轴系。静止时显示剖面填充，运动时只裁切表面。开盖仅隐藏上箱盖与箱体紧固件，传动链隐藏整个箱体。单件观察可预览未安装的零件。</p><p>从零件库拖到装配区会自动吸附到指定轴位。每种组件对应一个工位。选中后可改规格或拆下。调整轴径后可保留不匹配的型号进行改错。</p><p>空格试转或暂停，Ctrl+Z 撤销，Ctrl+Y 重做，Ctrl+S 下载方案。演示速度与工况转速分开设置。装配冲突阻止试转，校核警告允许演示。</p><h3>文件与隐私</h3><p>所有计算都在本机完成。浏览器允许时暂存最近一次修改，下载 JSON 可跨电脑继续。报告包含当前视角和实验结论，请勿填写个人信息。</p><h3>教学边界</h3><p>'+(c.worm?wormBoundary:c.dual?dualBoundary:sourceText+visualText)+'</p><p class="micro">一级轴承参数参考 EICAC，主案例查王军等第十四章，平键截面参考 DIN 6885，寿命公式参考 NTN。详见随附使用手册。齿研台 4.0.1</p>',btn('formula','计算过程','doc','line')+btn('new','切换任务','layers','primary'));
 }
 function download(name,content,type){
  const a=document.createElement('a');a.download='齿研台-'+name;

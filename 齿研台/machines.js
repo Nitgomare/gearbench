@@ -4,8 +4,29 @@ const Machines=(()=>{
  // 在分度圆中面折算齿顶方位。两级相位余量由原模型的齿顶点统计得到。
  const base2=-2.596, tau=2*Math.PI;
  const cadPose=[0,(18*tau+65*base2+.428)/26,base2,(9.5*tau+1.407-20*base2)/78];
+ // 总装图中三只套筒的外径等于轮孔直径，端部伸入轮孔。保留原轴和轮毂，
+ // 按轮毂端面至相邻挡油件或轴承内圈的实际净距重建套筒。坐标为 [半径, Z]。
+ const sleeves={
+   69:{bore:16.05,outer:[[20,-61.5],[20,-58],[24,-58],[24,-48.5]]},
+   93:{bore:16.05,outer:[[24,54.5],[24,58],[25.5,58],[27.5,59],[25.5,60],
+     [27.5,61],[25.5,62],[27.5,63],[20,63],[20,70.5]]},
+   75:{bore:22.55,outer:[[30,-65.5],[30,-60.5],[40.5,-60.5],[42.5,-59.5],
+     [40.5,-58.5],[42.5,-57.5],[40.5,-56.5],[42.5,-55.5],[35,-55.5],[35,-54.5]]}
+ };
+ function sleeveGeometry(id){
+   const {bore,outer}=sleeves[id],lo=outer[0][1],hi=outer.at(-1)[1];
+   const profile=[[bore,lo],...outer,[bore,hi],[bore,lo]];
+   const geo=new THREE.LatheGeometry(profile.map(([r,z])=>new THREE.Vector2(r,z)),96);
+   geo.rotateX(Math.PI/2);
+   if(id===75)geo.translate(150,0,0);
+   return geo;
+ }
  function referenceGeometry(id){
   if(cache.has(id))return cache.get(id);
+  if(sleeves[id]){
+    const geo=sleeveGeometry(id);
+    geo.computeBoundingBox();geo.userData.reference=id;cache.set(id,geo);return geo;
+  }
   const [count,data]=ReferenceMeshes[id],bytes=Uint8Array.from(atob(data),ch=>ch.charCodeAt(0));
   const dv=new DataView(bytes.buffer),pos=new Float32Array(count*3),normal=new Float32Array(count*3);
   for(let i=0;i<count;i++)for(let k=0;k<3;k++){

@@ -29,9 +29,9 @@ for name,state in zip(['01 定轴距选配','02 四处装配错误','03 偏载�
     (out/'课堂案例'/(name+'.json')).write_text(json.dumps(dict(version=1,state=state,note=''),ensure_ascii=False,indent=2),encoding='utf-8',newline='\n')
 files=[out/'齿研台.html',out/'教师手册.html',*sorted((out/'课堂案例').glob('0[1-7] *.json'))]
 if all(f.is_file() for f in files):
-    with zipfile.ZipFile(root/'齿研台-减速器教学沙盘-v4.0.zip','w',compression=zipfile.ZIP_DEFLATED) as z:
+    with zipfile.ZipFile(root/'齿研台-减速器教学沙盘-v4.0.1.zip','w',compression=zipfile.ZIP_DEFLATED) as z:
         for file in files:z.write(file,file.relative_to(out))
-    with zipfile.ZipFile(root/'齿研台-减速器教学沙盘-v4.0.zip') as z:
+    with zipfile.ZipFile(root/'齿研台-减速器教学沙盘-v4.0.1.zip') as z:
         assert len(files)==9 and z.testzip() is None
         for entry in z.namelist():assert z.read(entry)==(out/entry).read_bytes()
     print('Offline ZIP verified:',len(files))

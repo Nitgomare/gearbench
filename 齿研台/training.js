@@ -235,7 +235,7 @@ function sectionFill(T,lines,start,axis,id,out,colors){
  }
  events.sort((l,r)=>l[0]-r[0]);
  const active=new Set(),point=[0,0,0];
- const color=new T.Color(id.startsWith('sp')?0xe6b06d:id.startsWith('s')?0x7196b8:id.startsWith('k')?0xf2773e:id.startsWith('g')?0xe7c589:/^b\d/.test(id)?0xb6ccd8:0x739eb0);
+ const color=new T.Color(id.startsWith('sp')?0x62bcae:id.startsWith('s')?0x7196b8:id.startsWith('k')?0xf2773e:id.startsWith('g')?0xe7c589:/^b\d/.test(id)?0xb6ccd8:0x739eb0);
  const push=(x,e)=>{
    point[k]=fixed;point[a]=x;point[b]=e.y+(x-e.x)*e.m;
    out.push(...point);colors.push(color.r,color.g,color.b);
