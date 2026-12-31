@@ -198,8 +198,7 @@ textarea{height:80px;resize:vertical}
 .shaftMarks.vertical i{height:1px;width:36px}
 .shaftMarks button{pointer-events:auto;background:#f6faff;color:#1557af;font-size:12px;width:24px;height:24px;min-height:24px;padding:0;border:1px solid #87a9d9;border-radius:50%}
 .shaftMarks button:hover{color:white;background:#1761de}
-#sectionGuide{padding:12px;background:#f3f7ff;border:1px solid #d5e4fe;border-radius:10px;margin-bottom:16px}
-#sectionGuide p{font-size:14px;line-height:1.65}
+#sectionFields{margin-top:8px;padding:10px;background:#f3f7ff;border:1px solid #d5e4fe;border-radius:10px;margin-bottom:16px}
 .segmentNav,.lengthEdit,.lengthEdit label{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
 .segmentNav button{min-width:24px;padding:4px 6px}
 .lengthEdit label{font-size:12px;flex:1}

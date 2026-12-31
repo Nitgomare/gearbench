@@ -65,29 +65,38 @@ function editSection(j,i,value){
  }
  return patch;
 }
-function sectionGuide(j,i){
+const segmentSelection=new Map();
+function segmentEditor(j){
+ const key=s.mode+'-'+j;
+ const i=segmentSelection.get(key)??shaftRows(j).findIndex(r=>r.kind);
+ return reveal('轴段长度',segmentFields(j,i),'length-'+key);
+}
+function segmentFields(j,i){
  const rows=shaftRows(j),r=rows[i],a=c.axes[j],gap=s['relief'+j];
  const hint=r.kind==='reach'?'轴伸按轴承外端面至轴端计。':r.kind==='nose'||r.kind==='over'?'同步调整悬臂力点。':r.kind?'保持其余轴段长度，联动跨距和轮位。':'宽度由 '+a.b.id+' 决定。';
  const related=r.key&&r.kind!=='reach'?(r.key==='hubWidth'?'同步调整蜗轮轮毂宽。':r.key==='wormLength'?'':'同步调整该级齿宽。'):'';
- return '<section id="sectionGuide"><h3>'+parts['s'+j]+'，第 '+(i+1)+' 段</h3><div class="segmentNav">'+
+ return '<section id="sectionFields"><div class="segmentNav" aria-label="选择轴段">'+
  rows.map((q,k)=>btn('segment:'+j+','+k,k+1,'',i===k?'on':'',q.name)).join('')+'</div>'+
- kv(r.name,'Ø'+f(r.d,2)+' × '+f(r.l,3),'mm',r.l<=0)+'<p>'+r.text+'</p>'+
- (r.kind?'<div class="lengthEdit"><label>段长 mm <input id="segmentLength" type="number" min="0.001" step="0.001" value="'+(+r.l.toFixed(3))+'"></label>'+btn('length:'+j+','+i,'应用','','on')+'</div>':btn('part:b'+j,'改选轴承','','line'))+
+ kv('第 '+(i+1)+' 段　'+r.name,'Ø'+f(r.d,2),'mm')+
+ (r.kind?'<div class="lengthEdit"><label>段长 mm <input id="segmentLength" type="number" min="0.001" step="0.001" value="'+(+r.l.toFixed(3))+'"></label>'+btn('length:'+j+','+i,'应用','','on')+'</div>':kv('标准宽度',f(r.l,3),'mm')+btn('part:b'+j,'改选轴承','','link'))+
  tip(hint+related+(r.name.includes('套')&&gap?'轴段含轮座退让量 '+f(gap)+' mm。':'')+'剖面只示意装配关系。')+
  kv('支点跨距',f(a.span||s.span,3),'mm')+kv('最短轴承寿命',f(a.life,0),'h',a.life<s.hours)+
  (c.issues.length?btn('tab:check','查看 '+c.issues.length+' 项校核提示','','link'):'')+'</section>';
 }
 function showSection(j,i){
- active='s'+j;tab='learn';tree();editor();
- $('editor').insertAdjacentHTML('afterbegin',sectionGuide(j,i));$('editor').scrollTop=0;
- if(window.innerWidth<=860)$('sectionGuide').scrollIntoView({block:'nearest'});
+ segmentSelection.set(s.mode+'-'+j,i);
+ active='s'+j;tab='params';tree();editor();
+ const panel=$('sectionFields').closest('details');
+ panel.open=true;
+ panel.scrollIntoView({block:'nearest'});
 }
 function saveSection(j,i){
  const el=$('segmentLength');
  if(!el.checkValidity()||!el.value)return toast('请输入正数，最多三位小数');
  try{
-   const patch=editSection(j,i,el.valueAsNumber),key=planeAxis==='x'||c.right&&j===1&&planeAxis==='z';
-   E.validate({...s,...patch});change(patch);locate(j,key);showSection(j,i);
+   const patch=editSection(j,i,el.valueAsNumber),inSection=planeAxis&&bench.sectionShaft===j;
+   const key=planeAxis==='x'||c.dual&&c.right&&j===1&&planeAxis==='z';
+   E.validate({...s,...patch});change(patch);if(inSection)locate(j,key);showSection(j,i);
  }catch(e){toast(e.message)}
 }
 function modelBounds(s,c,j){

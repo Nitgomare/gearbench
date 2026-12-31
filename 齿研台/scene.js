@@ -490,7 +490,7 @@ function createBench(host,onPick){
     if(!detailIds)return;
     showRollers=false;detailIds=null;detailShaft=0;pose();visible();view('iso');
   }
-  return {clip,rebuild,view,fit,scale,thumbnail,exitDetail,get detailActive(){return !!detailIds},matchesDetail(ids){return detailIds?.some(id=>ids.includes(id))},
+  return {clip,rebuild,view,fit,scale,thumbnail,exitDetail,get sectionShaft(){return detailShaft},get detailActive(){return !!detailIds},matchesDetail(ids){return detailIds?.some(id=>ids.includes(id))},
     get chainDetail(){return !!c.input.chain&&detailIds?.length===1&&detailIds[0]==='coupling'},
     get showRollers(){return showRollers},
     inspectChain(on){showRollers=on;visible()},

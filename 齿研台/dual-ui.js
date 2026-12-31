@@ -24,7 +24,7 @@ function dualParams(){
    body=kv('安装部位',parts['s'+j])+kv('转速',f(u.rpm),'r/min')+kv('转矩',f(u.t),'N·m')+seatAction(j)+axisSection(u,j);
  }else body=id==='motor'?motorFields():id==='coupling'?inputFields():housingFields();
  return btn('overview','返回课程设计','edit','link')+'<div class="pair" style="margin-top:14px"><h2>'+parts[id]+'</h2>'+badge(has(id)?'已安装':'待装入',has(id)?'':'note')+'</div>'+
- '<div class="wide">'+btn('solo',solo?'退出局部':'单件观察','box','line')+(has(id)?btn('remove:'+id,'拆下','remove','line danger'):btn('install:'+id,'装入','add','primary'))+'</div>'+tip(modelNote)+btn('tab:learn','零件设计手册','book','on full')+materialFields(id)+body+
+ '<div class="wide">'+btn('solo',solo?'退出局部':'单件观察','box','line')+(has(id)?btn('remove:'+id,'拆下','remove','line danger'):btn('install:'+id,'装入','add','primary'))+'</div>'+(id==='s'+j?segmentEditor(j):'')+tip(modelNote)+btn('tab:learn','零件设计手册','book','on full')+materialFields(id)+body+
  c.issues.map((q,i)=>q.id===id&&!(c.right&&id==='k2'&&q.level==='warn')?issue(q,i):'').join('')+block('设计知识','<p class="muted">'+topic(id)[1]+'</p>',btn('tab:learn','展开','book','link'));
 }
 function dualCheck(){

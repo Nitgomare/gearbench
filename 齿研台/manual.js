@@ -36,8 +36,8 @@ function topic(id){
 }
 function handbook(){
  const id=active||'g1',j=shaftIndex(id),v=topic(id);
- return '<article class="knowledge"><div class="pair"><h2>'+parts[id]+'</h2>'+btn('part:'+id,'尺寸与选型','edit','link')+'</div><h3>'+v[0]+'</h3><p>'+v[1]+'</p>'+
- block('设计经验','<p>'+v[2]+'</p>')+(j?block('沿轴看定位','<p>'+locationText(j)+'</p>'+btn('locate:'+j,'剖开这根轴','axis','on full')+btn('keyCut:'+j,'沿键槽剖切','','line full')+tip('点剖面编号查看定位、编辑段长。')+'<details><summary>逐段查看</summary>'+shaftRows(j).map((r,i)=>btn('segment:'+j+','+i,(i+1)+' '+r.name,'','link full')).join('')+'</details>'):'')+
+ return '<article class="knowledge"><h2>'+parts[id]+'</h2><h3>'+v[0]+'</h3><p>'+v[1]+'</p>'+
+ block('设计经验','<p>'+v[2]+'</p>')+(j?block('沿轴看定位','<p>'+locationText(j)+'</p>'+btn('locate:'+j,'剖开这根轴','axis','on full')+btn('keyCut:'+j,'沿键槽剖切','','line full')+'<details><summary>逐段看定位</summary>'+shaftRows(j).map((r,i)=>'<p><strong>'+(i+1)+'　'+r.name+'</strong><br>'+r.text+'</p>').join('')+'</details>'):'')+
  block('容易出错的地方','<p>'+v[3]+'</p><details><summary>查看解析</summary><p>'+v[4]+'</p></details>')+
  block('查阅依据','<p>《机械设计》第十版及课程设计指导书</p>'+tip(v[5]))+
  block('其他零件',ids.map(k=>btn('learn:'+k,parts[k],'',k===id?'on':'')).join(''))+'</article>';

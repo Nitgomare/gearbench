@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>齿研台 4.0.2 | 教师手册</title>
+<title>齿研台 4.0.3 | 教师手册</title>
 <style>
 *{box-sizing:border-box}body{font:16px/1.8 "Microsoft YaHei",sans-serif;color:#20354f;max-width:920px;padding:36px 26px 60px;margin:auto}header{border-bottom:3px solid #1660c8;padding-bottom:18px}small,footer{font-size:14px;color:#536780}h1{font-size:28px;margin:4px 0 14px}h2{font-size:20px;margin:30px 0 12px}h3{font-size:16px;margin:18px 0 4px;color:#1755a5}p{margin:6px 0 12px}a{color:#145ab8}a.open{background:#155ccc;padding:10px 14px;border-radius:8px;color:white;text-decoration:none;display:inline-block}table{width:100%;border-collapse:collapse;text-align:left;font-size:14px}th,td{border-bottom:1px solid #d6e1ed;padding:9px;vertical-align:top}th,.call{background:#edf4fe}td:first-child{min-width:105px;font-weight:bold}.call{padding:12px 16px;border-radius:8px}ol,ul{padding-left:22px}li{margin:6px 0}section{break-inside:avoid}footer{border-top:1px solid #d6e1ed;padding-top:12px;margin-top:24px}@media print{body{padding:0}.open{display:none!important}h2,h3{break-after:avoid}tr{break-inside:avoid}a{color:inherit}}
 </style>
-<header><small>机械设计课程实验　/　齿研台 4.0.2</small><h1>减速器教学沙盘</h1><p>建议用一节课完成从认识整机、选择齿轮到检查装配的练习。学生交付可回放的设计方案和带图报告。</p><a class="open" href="齿研台.html">打开教学沙盘</a></header>
+<header><small>机械设计课程实验　/　齿研台 4.0.3</small><h1>减速器教学沙盘</h1><p>建议用一节课完成从认识整机、选择齿轮到检查装配的练习。学生交付可回放的设计方案和带图报告。</p><a class="open" href="齿研台.html">打开教学沙盘</a></header>
 <h2>课前准备</h2>
 <p>解压全部文件，在 Windows 上用近期版本的 Edge 或 Chrome 打开「齿研台.html」。三维显示需要浏览器支持 WebGL，建议屏幕分辨率至少 1280 × 720。按 F11 可全屏。无需安装 CAD、启动服务器或连接网络。</p>
 <p>打开后应看到蓝色开盖箱体、金色从动轮和电机。点击「试转」，检查两轮是否反向转动。若显示 WebGL 不可用，请检查浏览器硬件加速和显卡驱动，或更换支持 WebGL 的教室电脑。</p>
@@ -78,7 +78,7 @@
 <li>B 侧套筒段。挡油套把轮毂端面接到 B 端轴承内圈。轮座要比轮毂短，防止套筒顶到台阶。</li>
 <li>B 端轴承段。两只圆锥滚子轴承相对安装。一个方向的轴向力经相应的内圈、滚子、外圈传到端盖和箱体。反向再找另一条路径。垫片用于调整游隙。</li>
 </ol>
-<p>点 4，把中部轴环从 12.5 改到 16 mm。跨距从 170.24 变到 173.74 mm，两轮相对跨中分别移动 1.75 mm。观察支反力和寿命。轴承段宽度随型号改变。轮座段长与轮毂宽或本级齿宽联动，修改后复核配对轴。固定示意图只标位置，计算尺寸见轴段表和报告。</p>
+<p>第 4 段为中部轴环。若轴环加宽 3.5 mm，其余轴段长度不变，支点跨距随之增加 3.5 mm，两轮相对跨中各向外移动 1.75 mm。需重新校核支反力和寿命。轴承段宽度随型号改变。轮座段长与轮毂宽或本级齿宽联动，修改后复核配对轴。固定示意图只标位置，计算尺寸见轴段表和报告。</p>
 <h3>固定参数求解</h3>
 <p>回到原案例 05，在课程设计第一步选择「固定参数求解」。勾选齿数、中间轴轴颈和轴承，保留默认直联工况。比较原来的 14 mm 短键与推荐的 22 mm 键。点「采用」后再看校核，可一次撤销。勾选只在求解时生效。</p>
 <p>搜索只修改列出的未锁定参数。任务、工况和许用值保持不变。每组结果都通过当前课堂校核。没有候选时，先核对冲突原因。有限搜索不能证明无解，也不代替完整的工程审查。</p>
@@ -114,5 +114,5 @@
 <li>普通平键截面参考 <a href="https://eshop.boellhoff.de/out/media/pdf/DIN_6885_Stahl___en.pdf">Böllhoff DIN 6885 平键数据表</a>。长度为课堂可选值。</li>
 <li>齿轮结构可参阅 <a href="https://khkgears.net/pdf/2025/spur-gears.pdf">KHK 直齿轮技术资料</a>。齿形系数采用 <a href="https://www.vtuplanet.com/d.php?file=B.E+%28Engineering%29%2FMechanical+%28ME%29%2FSem+5%2FDesign+of+Machine+Elements+%28DME%29%2FNotes%2FSpur+Gear+For+I+P.pdf&amp;type=papers">DME Spur Gear</a> 第 25 页的 20° 全齿高近似式。</li>
 </ul>
-<footer>齿研台 4.0.2　四机型教学版　使用 Three.js，MIT 许可及版权声明已嵌入沙盘文件。</footer>
+<footer>齿研台 4.0.3　四机型教学版　使用 Three.js，MIT 许可及版权声明已嵌入沙盘文件。</footer>
 </html>
