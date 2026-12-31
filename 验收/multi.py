@@ -18,7 +18,7 @@ with sync_playwright() as p:
         page.locator('[data-do="'+a+'"]').first.click()
     def shot(name):
         page.wait_for_timeout(300)
-        if channel=='chrome':page.screenshot(path=str(root/(name+'.png')))
+        if channel=='chrome':page.screenshot(path=str(screenshots/(name+'.png')))
     def start(m):
         click('new');click('start:'+m)
         if ev('modal.open'):click('close')
@@ -82,7 +82,7 @@ with sync_playwright() as p:
         click('report')
         page.locator('#notes').fill('两级传动试验')
         with page.expect_download() as dl:click('export')
-        fn=root/(name+'报告.html')
+        fn=exports/(name+'报告.html')
         dl.value.save_as(fn)
         report=ctx.new_page();report.goto(fn.as_uri())
         assert report.locator('img').evaluate('img=>img.naturalWidth>0')

@@ -9,7 +9,7 @@ with sync_playwright() as p:
  def click(a):page.locator('[data-do="'+a+'"]').first.click()
  def shot(name):
     page.wait_for_timeout(350)
-    page.screenshot(path=str(root/(name+'.png')))
+    page.screenshot(path=str(screenshots/(name+'.png')))
  def field(k,v):
     el=page.locator('[data-field="'+k+'"]')
     if el.evaluate('e=>e.tagName')=='INPUT':
@@ -53,7 +53,7 @@ with sync_playwright() as p:
     if a=='save':click('close')
     with page.expect_download() as dl:click(a)
     file=dl.value
-    path1=root/file.suggested_filename
+    path1=exports/file.suggested_filename
     file.save_as(path1)
     print(a,path1.stat().st_size)
     if a=='save':scheme=path1

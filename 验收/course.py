@@ -15,7 +15,7 @@ with sync_playwright() as driver:
     def field(k):return page.locator('[data-field="'+k+'"]').first
     def shot(n):
         page.wait_for_timeout(350)
-        if channel=='chrome':page.screenshot(path=str(root/(n+'.png')))
+        if channel=='chrome':page.screenshot(path=str(screenshots/(n+'.png')))
     for mode in ['parallel','bevel','worm']:
         click('model:'+mode)
         assert ev('!c.stop && !document.body.innerText.includes("undefined")')

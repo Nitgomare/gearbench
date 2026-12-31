@@ -10,6 +10,9 @@
 !/验收/*.js
 !/CHANGELOG.md
 !/齿研台-*.zip
+!/历史版本/
+/历史版本/*
+!/历史版本/齿研台-*.zip
 !/README.md
 !/LICENSE
 !/docs/

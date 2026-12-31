@@ -15,7 +15,7 @@ with sync_playwright() as p:
     def shot(name):
         if channel!='chrome':return
         pg.wait_for_timeout(240)
-        pg.screenshot(path=str(root/(name+'.png')))
+        pg.screenshot(path=str(screenshots/(name+'.png')))
     for m in ['bevel','demo','parallel']:
         click('model:'+m)
         click('cut:train')

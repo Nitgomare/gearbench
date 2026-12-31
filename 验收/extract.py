@@ -3,7 +3,9 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 import base64,struct,json
 root=Path(__file__).resolve().parents[1]
-view=root/'总装图.HTML'
+view=root/'原始模型'/'总装图.HTML'
+if not view.exists():
+ view=root/'总装图.HTML'  # 兼容旧工作区
 with sync_playwright() as pw:
  b=pw.chromium.launch(channel='chrome',args=['--enable-unsafe-swiftshader'])
  pg=b.new_page(offline=True)

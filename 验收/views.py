@@ -5,7 +5,7 @@ with sync_playwright() as p:
  def click(n):page.locator('[data-do="'+n+'"]').first.click()
  def shot(n):
     page.wait_for_timeout(400)
-    page.screenshot(path=str(root/(n+'.png')))
+    page.screenshot(path=str(screenshots/(n+'.png')))
  shot('一级')
  click('part:k2');click('remove:k2');shot('键槽')
  click('model:bevel');shot('锥斜')
