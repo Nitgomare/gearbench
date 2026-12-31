@@ -2,7 +2,7 @@
 
 面向本科机械设计课程的离线减速器教学沙盘。学生可以拆装零件、移动剖面、选配轴承和键，再根据校核结果修改方案。
 
-**[下载 4.0 离线包](https://raw.githubusercontent.com/Nitgomare/gearbench/v4.0.0/齿研台-减速器教学沙盘-v4.0.zip)**　[版本记录](CHANGELOG.md)　[手动使用 Git 与团队协作](docs/手动使用Git.md)　[下载离线报告](https://raw.githubusercontent.com/Nitgomare/gearbench/main/docs/齿研台-Git手动操作指南与发布报告.html)
+**[下载 4.0 离线包](https://raw.githubusercontent.com/Nitgomare/gearbench/v4.0.0/齿研台-减速器教学沙盘-v4.0.zip)**　[版本记录](CHANGELOG.md)
 
 解压后用 Chrome 或 Edge 打开 `齿研台.html`。无需安装、联网或启动服务器。压缩包还附带一份教师手册和七个 JSON 课堂案例。
 
@@ -21,13 +21,7 @@
 
 ## 从源码运行
 
-```powershell
-git clone https://github.com/Nitgomare/gearbench.git
-cd gearbench
-Start-Process ".\齿研台\index.html"
-```
-
-源码入口为 [齿研台/index.html](齿研台/index.html)。在仓库根目录用 Node.js 和 Python 3 验证并生成单文件。构建会更新交付目录和本版压缩包。
+用浏览器打开 [齿研台/index.html](齿研台/index.html)。在项目根目录用 Node.js 和 Python 3 验证并生成单文件。构建会更新交付目录和本版压缩包。
 
 ```powershell
 node 验收/core.test.js
@@ -46,4 +40,4 @@ python 验收/build.py
 - 本项目原创代码采用 [MIT 许可证](LICENSE)。
 - Three.js 保留[原作者的许可声明](齿研台/lib/THREE-LICENSE.txt)。
 - `齿研台/lib/reference.js` 是从原总装图提取的三角网格。项目的 MIT 授权不涵盖该模型及其嵌入副本。单独使用或分发该模型前请核实相应授权。
-- 教学参考包括《机械设计》第十版、王军等和徐起贺等的课程设计指导书以及《机械设计手册》减速器和变速器分册。仓库不含书籍原件。
+- 教学参考包括《机械设计》第十版、王军等和徐起贺等的课程设计指导书以及《机械设计手册》减速器和变速器分册。项目不含书籍原件。
