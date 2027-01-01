@@ -152,6 +152,7 @@ function params(){
  block('受力与寿命',kv('支反力上界',f(x.Ra)+' / '+f(x.Rb),'N')+kv('较短基本寿命',f(x.life,0),'h',x.life<s.hours)+btn('load','受力与弯矩图','diagram','line full'));
  if(id==='b1'||id==='b2')inner=field('b'+j,'轴承型号')+field('d'+j)+kv('孔径 × 外径 × 宽度',[x.b.d,x.b.D,x.b.B].join(' × '),'mm')+kv('额定动载荷 C',x.b.C,'kN')+kv('较短基本寿命',f(x.life,0),'h',x.life<s.hours)+field('hours')+btn('bearings','对比同孔径轴承','list','line full');
  if(id==='k1'||id==='k2')inner=field('k'+j,'键宽 × 键高')+field('l'+j,'键长')+kv('对应轮座',x.seat,'mm')+kv('推荐截面',E.keys[E.keyIndex(x.seat)].join(' × '),'mm')+kv('工作长度',x.len-x.kw,'mm')+field('w','轮毂宽度')+kv('挤压应力',f(x.pressure),'MPa',x.pressure>s.press);
+ if(/^g[12]$/.test(id))inner+=meshReadout(0)+gearFiles(j);
  if(id==='base'||id==='lid')inner=fitFields()+field('span')+'<p class="hint">上下剖分式结构。锁定轴距时仍允许箱体外形随轮径变化。</p>';
  if(id==='bolts'||id==='cap')inner='<p>'+spec(s,c,id)+'</p><p class="hint">'+lessonOf(id)[1]+'</p>';
  return btn('overview','返回课程设计','edit','link')+'<div class="pair" style="margin-top:14px"><h2>'+parts[id]+'</h2>'+badge(has(id)?'已安装':'待装入',has(id)?'':'note')+'</div>'+
@@ -184,6 +185,7 @@ function editor(){
  const kept=[...$('editor').querySelectorAll('details[open]')].map(d=>d.dataset.keep);
  $('editor').innerHTML=tab==='params'?params():tab==='check'?checks():learn();
  for(const d of $('editor').querySelectorAll('details[data-keep]'))d.open=kept.includes(d.dataset.keep);
+ if(bench.sectionShaft&&planeAxis)markSection(bench.sectionShaft);
  syncStep();
 }
 function dialog(type,title,body,foot=''){
@@ -260,7 +262,7 @@ function report(){
  btn('csv','零件清单 CSV','','line')+btn('print','打印 / PDF','','line')+btn('export','导出报告','doc','primary'));
 }
 function help(){
- dialog('help','使用帮助与计算依据','<h3>开始一堂课</h3><p>右侧「课程设计」从工况到复核连续填写。按回车应用修改。点「局部观察」查看对应组件，双击模型恢复。上方四个机型可直接切换。点「新建」选择练习，切换机型会记住本窗口各机型的上次编辑。新建会重新开始。打开任务书了解目标。</p><h3>操作模型</h3><p>工具栏的对比可标记当前方案。二维图中可以打开支点反力与弯矩图，拖动齿轮偏移并预览寿命变化。</p><p>左键拖动旋转，滚轮缩放，右键拖动平移。双击回到轴测图。点击「剖切」选择 X、Y、Z，拖动剖面，切换保留方向。悬停轴名可预览轴的位置。选中轴，在「零件参数」点「剖开这根轴」，按编号修改段长。取消勾选「显示轴上其他零件」可单看轴。静止时显示剖面填充，运动时只裁切表面。开盖仅隐藏上箱盖与箱体紧固件，传动链隐藏整个箱体。单件观察可预览未安装的零件。</p><p>从零件库拖到装配区会自动吸附到指定轴位。每种组件对应一个工位。选中后可改规格或拆下。调整轴径后可保留不匹配的型号进行改错。</p><p>空格试转或暂停，Ctrl+Z 撤销，Ctrl+Y 重做，Ctrl+S 下载方案。演示速度与工况转速分开设置。装配冲突阻止试转，校核警告允许演示。</p><h3>文件与隐私</h3><p>所有计算都在本机完成。浏览器允许时暂存最近一次修改，下载 JSON 可跨电脑继续。报告包含当前视角和实验结论，请勿填写个人信息。</p><h3>教学边界</h3><p>'+(c.worm?wormBoundary:c.dual?dualBoundary:sourceText+visualText)+'</p><p class="micro">一级轴承参数参考 EICAC，主案例查王军等第十四章，平键截面参考 DIN 6885，寿命公式参考 NTN。详见随附使用手册。齿研台 4.0.4</p>',btn('formula','计算过程','doc','line')+btn('new','切换任务','layers','primary'));
+ dialog('help','使用帮助与计算依据','<h3>开始一堂课</h3><p>右侧「课程设计」从工况到复核连续填写。按回车应用修改。点「局部观察」查看对应组件，双击模型恢复。上方四个机型可直接切换。点「新建」选择练习，切换机型会记住本窗口各机型的上次编辑。新建会重新开始。打开任务书了解目标。</p><h3>操作模型</h3><p>工具栏的对比可标记当前方案。二维图中可以打开支点反力与弯矩图，拖动齿轮偏移并预览寿命变化。</p><p>左键拖动旋转，滚轮缩放，右键拖动平移。双击回到轴测图。点击「剖切」选择 X、Y、Z，拖动剖面，切换保留方向。悬停轴名可预览轴的位置。选中轴，在「零件参数」点「剖开这根轴」，按编号修改段长。取消勾选「显示轴上其他零件」可单看轴。静止时显示剖面填充，运动时只裁切表面。开盖仅隐藏上箱盖与箱体紧固件，传动链隐藏整个箱体。单件观察可预览未安装的零件。</p><p>从零件库拖到装配区会自动吸附到指定轴位。每种组件对应一个工位。选中后可改规格或拆下。调整轴径后可保留不匹配的型号进行改错。</p><p>空格试转或暂停，Ctrl+Z 撤销，Ctrl+Y 重做，Ctrl+S 下载方案。演示速度与工况转速分开设置。装配冲突阻止试转，校核警告允许演示。</p><h3>文件与隐私</h3><p>所有计算都在本机完成。浏览器允许时暂存最近一次修改，下载 JSON 可跨电脑继续。报告包含当前视角和实验结论，请勿填写个人信息。</p><h3>教学边界</h3><p>'+(c.worm?wormBoundary:c.dual?dualBoundary:sourceText+visualText)+'</p><p class="micro">一级轴承参数参考 EICAC，主案例查王军等第十四章，平键截面参考 DIN 6885，寿命公式参考 NTN。详见随附使用手册。齿研台 4.0.5</p>',btn('formula','计算过程','doc','line')+btn('new','切换任务','layers','primary'));
 }
 function download(name,content,type){
  const a=document.createElement('a');a.download='齿研台-'+name;
@@ -312,6 +314,9 @@ function action(str){
  const inline=!modal.open&&!!$('inlinePicks');
  if(modal.open)modal.close();
  switch(cmd){
+  case 'gearSTL':saveGear(+arg,'stl');break;
+  case 'gearDXF':saveGear(+arg,'dxf');break;
+  case 'critical':focusCritical(+arg);break;
   case 'segment':showSection(...arg.split(',').map(Number));break;
   case 'length':saveSection(...arg.split(',').map(Number));break;
   case 'solve':lockDialog();break;

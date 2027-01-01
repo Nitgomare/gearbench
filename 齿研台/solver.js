@@ -24,20 +24,33 @@ const Solver=(()=>{
    }
    return g;
  }
- function solve(E,s,locked=[]){
+ const priorities={least:'改动最少',compact:'结构紧凑',life:'轴承寿命长',volume:'轮体用料少',stock:'规格种类少',balanced:'综合权衡'};
+ function metrics(s,c){
+   const gears=c.dual?c.gears.slice(1):c.worm?[{r:c.d1/2,w:s.wormLength},{r:c.d2/2,w:s.width2}]:c.axes.slice(1);
+   const volume=gears.reduce((sum,g)=>sum+Math.PI*g.r**2*(g.w||s.w),0)/1000;
+   const compact=c.a+(c.dual?(c.right?c.R:c.a1):0);
+   const stock=new Set(c.axes.slice(1).map(a=>a.b.id)).size+new Set(c.stages.map(a=>a.m)).size;
+   return {life:Math.min(...c.axes.slice(1).map(a=>a.life)),volume,compact,stock};
+ }
+ function solve(E,s,locked=[],priority='least'){
    const base=E.compute(s),{dual,worm,right,input}=base,extended=dual||worm;
    const keys=Object.keys(Object.assign({},...Object.values(groups(s,base)))),locks=new Set(locked);
    const free=k=>keys.includes(k)&&!locks.has(k)&&!k.startsWith('@');
    const opts=(k,arr)=>free(k)?[...new Set([s[k],...(arr||E.choices[k]||integers(E.ranges[k]))])]:[s[k]];
-   const hits=new Map(),failures=new Map();
+   const hits=new Map(),failures=new Map(),ref=metrics(s,base);
+   function cost(p){
+     const size=p.compact/ref.compact,vol=p.volume/ref.volume,life=Math.min(1,s.hours/p.life);
+     if(priority==='balanced')return .3*size+.25*vol+.25*life+.1*p.stock/ref.stock+.1*p.score/(1+p.score);
+     return priority==='life'?-p.life:priority==='least'?p.score:p[priority];
+   }
    let count=0;
    const fail=t=>failures.set(t,(failures.get(t)||0)+1);
    function result(){
-     return {count,plans:[...hits.values()].sort((a,b)=>a.score-b.score).slice(0,3),
+     return {count,found:hits.size,plans:[...hits.values()].sort((a,b)=>cost(a)-cost(b)||a.score-b.score).slice(0,3),
        reasons:[...failures].sort((a,b)=>b[1]-a[1]).slice(0,4).map(x=>x[0])};
    }
    const fixedCenter=(c,k)=>!locks.has('@'+k)||Math.abs(c[k]-base[k])<1e-7;
-   function trial(seed){
+   function trial(seed,improve=true){
      let v={...s,...seed};
      for(let pass=0;pass<7;pass++){
        const x=E.compute(v);count++;
@@ -49,7 +62,23 @@ const Solver=(()=>{
          if(diff.some(k=>!free(k)))return;
          const patch=Object.fromEntries(diff.map(k=>[k,next[k]]));
          const score=diff.length+Math.abs(c.err)/Math.max(1,s.tol)+diff.reduce((a,k)=>a+(typeof s[k]==='number'?Math.min(1,Math.abs(next[k]-s[k])/Math.max(1,s[k])):.2),0);
-         hits.set(JSON.stringify(patch),{patch,score,n:c.n,err:c.err,life:Math.min(...c.axes.slice(1).map(a=>a.life)),output:c.output});return;
+         const id=JSON.stringify(patch);
+         if(hits.has(id))return;
+         hits.set(id,{patch,score,n:c.n,err:c.err,...metrics(next,c),output:c.output});
+         // 同孔径、同类型内查找更高额定动载荷或通用型号。再用原校核复算。
+         if(improve&&['life','balanced','stock'].includes(priority)){
+           const swap={...patch},bearings=extended?P.bearings:E.bearings;
+           for(let j=1;j<c.axes.length;j++){
+             const field=(extended?'bearing':'b')+j,a=c.axes[j];
+             if(!free(field))continue;
+             const options=bearings.filter(x=>x.d===a.d&&!!x.roller===!!a.b.roller);
+             const best=priority==='stock'?options.find(x=>c.axes.slice(1,j).some((_,i)=>swap[(extended?'bearing':'b')+(i+1)]===x.id||next[(extended?'bearing':'b')+(i+1)]===x.id)):
+               options.sort((x,y)=>y.C-x.C)[0];
+             if(best&&best.id!==a.b.id)swap[field]=best.id;
+           }
+           if(JSON.stringify(swap)!==id)trial(swap,false);
+         }
+         return;
        }
        let changed=false;
        function set(k,t){
@@ -61,12 +90,17 @@ const Solver=(()=>{
        if(input.belt&&x.input.load>x.input.limit)set('beltCount',Math.ceil(x.input.load/s.beltKW));
        for(let j=1;j<x.axes.length;j++){
          const a=x.axes[j],d=(extended?'journal':'d')+j,b=(extended?'bearing':'b')+j;
+         // Ø32 只有插值圆锥滚子型号。增径时保留原支承类型，避免途经 Ø32 改变选型。
+         const fitsBearing=n=>!extended||P.bearings.some(opt=>opt.d===n&&opt.roller===a.b.roller);
+         if(s.fatigueMode==='参与校核'&&x.issues.some(q=>q.id==='s'+j&&q.title.includes('疲劳'))&&!locks.has(b)){
+           set(d,E.choices[d].find(n=>fitsBearing(n)&&n>a.d&&n>=a.minDia));
+         }
          if(locks.has(b))set(d,a.b.d);
-         else if(a.minDia>a.d+1e-7||a.life<s.hours&&v[b]===a.b.id)set(d,E.choices[d].find(n=>n>a.d&&n>=a.minDia-1e-7));
+         else if(a.minDia>a.d+1e-7||a.life<s.hours&&v[b]===a.b.id)set(d,E.choices[d].find(n=>fitsBearing(n)&&n>a.d&&n>=a.minDia-1e-7));
          if(extended){
            const k='seat'+j,end=j===1&&(right||worm);
            if(locks.has(k)&&(end?v[k]>=v[d]:v[k]<=v[d])){
-             const fits=E.choices[d].filter(n=>n>=a.minDia&&(end?n>v[k]:n<v[k]));
+             const fits=E.choices[d].filter(n=>fitsBearing(n)&&n>=a.minDia&&(end?n>v[k]:n<v[k]));
              set(d,end?fits[0]:fits.at(-1));
            }
            if(a.b.d!==v[d])set(b,P.match(v,j,v[d]));
@@ -155,17 +189,17 @@ const Solver=(()=>{
        }
        for(const pitch of input.chain?opts('pitch'):[s.pitch]){
          trial({...v,pitch});
-         if(count>2200||hits.size>=18)break outer;
+         if(count>2200||hits.size>=(priority==='least'?18:120))break outer;
        }
      }
    }
    return result();
  }
- return {groups,solve};
+ return {groups,solve,priorities,metrics};
 })();
 if(typeof module!=='undefined')module.exports=Solver;
 
-const savedLocks=new Map();
+const savedLocks=new Map(),savedPriorities=new Map();
 let solutions=[];
 function lockLabel(k,v){
  return /^k[12]$/.test(k)?Engine.keys[v].join(' × '):typeof v==='number'?f(v,3):esc(v);
@@ -175,7 +209,9 @@ function lockDialog(){
  const rows=Object.entries(groups).map(([title,items])=>'<fieldset class="locks"><legend>'+title+'</legend>'+
    Object.entries(items).map(([k,label])=>'<label><input type="checkbox" data-lock="'+k+'" '+(locks.includes(k)?'checked':'')+'>'+label+' <b>'+lockLabel(k,k.startsWith('@')?c[k.slice(1)]:s[k])+'</b></label>').join('')+'</fieldset>').join('');
  dialog('solver','固定参数求解','<p>勾选要保持的当前值。只调整下方未勾选的参数，尺寸单位为 mm。</p>'+
-   '<div class="hint">目标 '+f(s.goal)+' r/min ±'+s.tol+'%，负载 '+f(s.demand,3)+' kW。保留工况、材料、许用值和电机转速。'+(s.fixed||c.dual&&c.right?'已固定'+(c.dual&&c.right?'末级':'')+'中心距 '+f(c.a)+' mm。':'')+'</div>'+rows,
+   '<div class="hint">目标 '+f(s.goal)+' r/min ±'+s.tol+'%，负载 '+f(s.demand,3)+' kW。保留工况、材料、许用值和电机转速。'+(s.fixed||c.dual&&c.right?'已固定'+(c.dual&&c.right?'末级':'')+'中心距 '+f(c.a)+' mm。':'')+'</div>'+
+   '<label class="field"><span>优先考虑</span><select id="priority">'+Object.entries(Solver.priorities).map(([k,label])=>'<option value="'+k+'" '+(savedPriorities.get(s.mode)===k?'selected':'')+'>'+label+'</option>').join('')+'</select></label>'+
+   tip('先通过课堂校核，再对候选排序。疲劳计算'+s.fatigueMode+'。')+rows,
    btn('close','取消')+btn('solveRun','查找可行方案','search','primary'));
 }
 function runSolver(){
@@ -183,16 +219,21 @@ function runSolver(){
  savedLocks.set(s.mode,locks);
  const labels={};
  for(const [title,row] of Object.entries(Solver.groups(s,c)))for(const [k,name] of Object.entries(row))labels[k]=title+' '+name;
- const {plans,count,reasons}=Solver.solve(E,s,locks);
+ const priority=$('priority').value;
+ savedPriorities.set(s.mode,priority);
+ const {plans,count,reasons,found}=Solver.solve(E,s,locks,priority);
  solutions=plans;
- const cards=plans.map(({patch,n,err,life,output},i)=>{
+ const cards=plans.map(({patch,n,err,life,output,volume,compact,stock},i)=>{
    const diff=Object.entries(patch);
    return block(diff.length?'方案 '+(i+1)+'，调整 '+diff.length+' 项':'当前方案已通过',
      '<p>'+f(n)+' r/min，偏差 '+f(err,3)+'%，输出 '+f(output,3)+' kW，最短轴承寿命 '+f(life,0)+' h</p>'+
+     (priority==='least'?'':tip('布局尺寸 '+f(compact,1)+' mm，轮体估算 '+f(volume,0)+' cm³，轴承及模数共 '+stock+' 种规格。'))+
      diff.map(([k,v])=>kv(labels[k],lockLabel(k,s[k])+' → '+lockLabel(k,v))).join(''),
      diff.length?btn('usePlan:'+i,'采用','','primary'):'');
  }).join('');
- dialog('solutions','求解结果','<p>锁定 '+locks.length+' 项，完成 '+count+' 次课堂校核。优先显示改动较少的方案。</p>'+
+ dialog('solutions','求解结果','<p>锁定 '+locks.length+' 项，完成 '+count+' 次课堂校核，找到 '+found+' 组。按「'+Solver.priorities[priority]+'」排序。</p>'+
+  (priority==='least'?'':reveal('排序依据',tip('布局按中心距计，二级相加，锥齿级取锥距。轮体取分度圆柱体积之和，未扣孔槽。寿命取各轴最小值，规格统计轴承型号和模数。均为比较指标。')+
+  tip('综合得分越低越好。布局、体积、规格相对原方案的权重分别为 30%、25%、10%，目标与实际寿命之比占 25%，改动及转速偏差占 10%。'),'solveMethod'))+
   (cards||'<div class="hint">本轮未找到通过全部校核的组合。当前方案保持不变。<p>'+reasons.map(esc).join('、')+'</p>请核对装配、目标转速和锁定条件。</div>')+
   '<p>搜索范围有限。结果需结合实际材料、结构和标准复核。</p>',btn('solve','调整锁定项','edit','line')+btn('close','关闭'));
 }

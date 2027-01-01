@@ -47,6 +47,25 @@ function gearTheory(i){
  tip('σF ≈ K Ft / [π b m (0.154 − 0.912 / zᵥ)]。有效齿宽 b = '+a.w+' mm。')+
  table(['齿轮','分度圆 mm','齿根 MPa'],[idx,idx+1].map(j=>{const g=(c.dual?c.gears:c.axes)[j];return [parts['g'+j],f(g.r*2),f(g.lewis)]}));
 }
+function meshReadout(i,report=false){
+ const m=c.stages[i]?.mesh;
+ if(!m)return '';
+ const text=m.error?tip(m.error):
+ kv('端面 / 轴向重合度',f(m.transverse,3)+' / '+f(m.overlap,3))+
+ kv('总重合度',f(m.total,3),'',m.total<1)+kv('最小端面齿顶厚',f(m.tip,3),'mm',m.tip<=0)+
+ kv('当量齿数 / 根切界限',f(m.virtual)+' / '+f(m.limit),'',m.virtual<m.limit)+
+ tip('按标准零变位齿形估算。总重合度小于 1 时，理论上不能连续传动。根切用小轮当量齿数初筛。');
+ return report?'<h3>第 '+(i+1)+' 级圆柱齿轮啮合</h3>'+text:reveal('啮合诊断',text,'mesh'+i);
+}
+function stressReport(){
+ return '<h3>轴段危险截面试算</h3>'+tip('疲劳计算'+s.fatigueMode+'，目标 S ≥ '+s.fatigueTarget+'，φτ = '+s.meanShear+'。按轴段两端及载荷突变点取不利侧。弯矩按幅值叠加，计入轴向力偶，未计直接轴向正应力。')+
+ c.axes.slice(1).map((a,i)=>{
+   const r=Review.assess(s,c,i+1);
+   return '<h4>'+parts['s'+(i+1)]+'</h4>'+(r.error?tip(r.error):table(['段','截面距跨中 mm','M / T (N·m)','最大 σeq (MPa)','Kσ / Kτ','屈服系数','疲劳 S'],
+     r.list.map((q,k)=>[(k+1)+(k===r.critical?' ★':''),f(q.x),f(q.M)+' / '+f(q.T),f(q.staticMax),r.mat?q.kb+' / '+q.kt:'—',safety(q.staticSF),safety(q.sf)]))+
+   tip(r.mat?'★ 为疲劳安全系数最低段。综合系数须按实际截面核定。':'★ 为等效应力最大段。蜗杆材料缺少对应疲劳数据，未纳入疲劳筛选。'));
+ }).join('');
+}
 function gearSection(i){
  const a=c.stages[i],fixed=false;
  const fieldsHTML=c.dual?dualFields(i+1):fields('m1','m2','z1','z2','w','style')+fitFields();
@@ -57,7 +76,7 @@ function gearSection(i){
   kv('小轮计算直径',f(a.d),'mm')+
   kv('圆周力',f(c.dual?c.gears[2*i+1].ft:c.ft),'N')+kv('径向力',f(c.dual?c.gears[2*i+1].fr:c.fr),'N')+(c.dual?kv('小轮轴向力',f(c.gears[2*i+1].fa),'N'):'')+
   compareLimit('最大齿根弯曲',a.sigma,s.bend,'MPa')+compareLimit('齿面接触估算',a.contact,s.contact,'MPa')+
-  kv('节圆线速度',f(a.speed),'m/s')+reveal('本级受力与弯曲计算',gearTheory(i),'gear'+i)+'</div>';
+  kv('节圆线速度',f(a.speed),'m/s')+meshReadout(i)+reveal('本级受力与弯曲计算',gearTheory(i),'gear'+i)+'</div>';
 }
 function midKeyControl(){
  const i=c.issues.findIndex(q=>q.id==='k2'&&q.level==='warn'),q=c.issues[i];
@@ -144,7 +163,7 @@ function designReport(){
  (u.direct?'':'<p>'+(u.belt?'滑动率 '+s.slip+'%，带根数 '+s.beltCount+'，小轮包角 '+f(u.wrap)+'°。':'节距 '+s.pitch+' mm，链长 '+u.links+' 节。')+'中心距 '+f(u.C)+' mm，长度 '+f(u.length)+' mm，线速 '+f(u.speed)+' m/s，有效拉力 '+f(u.pull)+' N，压轴力 '+f(u.side)+' N。</p>')+
  '<div class="eq">i总 = '+[u.ratio,...c.stages.map(a=>a.ratio)].map(x=>f(x,4)).join(' × ')+' = '+f(c.total,4)+'，目标 '+f(s.rpm/s.goal,4)+'<br>η总 = '+[s[Design.etaKey(s)],c.worm?f(c.etaA,4):s.etaA,...(c.dual?[s.etaB]:[]),...c.axes.slice(1).map(()=>s.etaBearing)].map(x=>x+'%').join(' × ')+' = '+pct(c.efficiency)+'<br>所需电机功率 = '+s.demand+' / '+f(c.efficiency,5)+' ≈ '+f(c.required,3)+' kW，输出 '+f(c.output,3)+' kW，损失 '+f(s.power-c.output,3)+' kW。</div>'+powerTable()+tip('转速 r/min，功率 kW，转矩 N·m。各轴功率已扣除该轴支承损失。')+
  (c.worm?'':'<h3>模数初选与齿面复核</h3>'+table(['级次','齿宽 mm','采用 m','估算下限','齿根 MPa','接触 MPa'],c.stages.map((a,i)=>[i+1,a.w,a.m,f(a.min,3),f(a.sigma),f(a.contact)]))+tip(moduleRule)+tip(contactRule+'齿面许用 '+s.contact+' MPa，齿根许用 '+s.bend+' MPa。'))+
- '<h3>轴系与连接校核</h3>'+table(['位置','弯矩 N·m','轴径下限 mm','等效 MPa','键剪切 MPa','键挤压 MPa'],c.axes.slice(1).map((a,i)=>[parts['s'+(i+1)],f(a.moment),f(a.minDia),f(a.stress),f(a.shear),f(a.pressure)]))+
+ c.stages.map((_,i)=>meshReadout(i,true)).join('')+stressReport()+'<h3>轴系与连接校核</h3>'+table(['位置','弯矩 N·m','轴径下限 mm','等效 MPa','键剪切 MPa','键挤压 MPa'],c.axes.slice(1).map((a,i)=>[parts['s'+(i+1)],f(a.moment),f(a.minDia),f(a.stress),f(a.shear),f(a.pressure)]))+
  tip(shaftRule)+tip('σ弯 = 32000 M / (πd³)，键剪切 = 2000 KT / [D B (l − B)]，键挤压 = 4000 KT / [D h (l − B)]。等效、键剪切、键挤压许用值分别为 '+[s.combined,s.shear,s.press].join('、')+' MPa。')+
  table(['位置','控制键 B×h×l mm','C kN','支反力 N','P N','L₁₀h'],c.axes.slice(1).map((a,i)=>[parts['s'+(i+1)],[a.kw,a.kh,a.len].join('×'),a.C,f(a.Ra,0)+' / '+f(a.Rb,0),f(a.equiv,0),f(a.life,0)]))+
  tip('L₁₀h = 10⁶ / (60 n) × (1000 C / P)ᵖ，球轴承 p = 3，滚子轴承 p = 10/3。目标 '+s.hours+' h。载荷与许用值为课堂假设。');

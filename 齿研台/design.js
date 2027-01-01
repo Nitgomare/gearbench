@@ -3,6 +3,7 @@ const Design=(()=>{
  // 原总装中间轴锥齿侧。轮毂覆盖 Z=25.5 至 54.5，轴肩将键长限制在 25 mm。
  const midSeat={start:25.5,end:50.5,get width(){return this.end-this.start}};
  const names={direct:'联轴器',belt:'带传动',chain:'链传动'};
+ const R=typeof module!=="undefined"?require("./review.js"):Review;
  const P=typeof module!=="undefined"?require("./plan.js"):Plan;
  const defaults=mode=>({...P.common,reachIn:mode==='bevel'?100:66,reachOut:mode==='bevel'?114.5:66,input:'direct',joint:'pin',dSmall:90,dLarge:135,slip:1.5,teethA:20,teethB:30,pitch:12.7,spacing:260,
    etaDirect:99,etaBelt:95,etaChain:96,etaA:mode==='bevel'?96:98,etaB:98,etaBearing:99,
@@ -133,6 +134,12 @@ const Design=(()=>{
    for(let j=1;j<c.axes.length;j++){
      support(s,c,j);if(c.dual||c.worm)P.check(s,c,j);
      const a=c.axes[j],tag=j===1?'输入':j===2&&c.dual?'中间':'输出';
+     if(s.fatigueMode==='参与校核'){
+       const review=R.assess(s,c,j);
+       if(review.error)warn('s'+j,tag+'轴段尺寸无效',review.error);
+       else if(review.lowest!==null&&review.lowest<s.fatigueTarget)
+         warn('s'+j,tag+'轴疲劳安全系数不足','第 '+(review.critical+1)+' 段 S = '+review.lowest.toFixed(2)+'，要求至少 '+s.fatigueTarget+'。复核段径和应力集中。');
+     }
      if(a.stress>s.combined)warn('s'+j,tag+'轴弯扭合成应力超限','检查悬臂载荷、轴径和功率。');
      if(a.life<s.hours){
        const req=a.equiv*Math.pow(60*a.rpm*s.hours/1e6,a.b.roller?.3:1/3)/1000;
@@ -154,6 +161,19 @@ const Design=(()=>{
      const modules=c.dual?[2.5,3,3.5,4]:[2,2.5,3,4,5];
      if(contact>s.contact)warn('g'+j,(c.dual?(i?'低速级':'高速级'):'齿轮副')+'接触应力偏高','增大模数、齿宽或调整载荷。');
      return {ratio,m,w,d,sigma,contact,min,suggest:modules.find(x=>x>=min-1e-9),speed:Math.PI*d*c.axes[i+1].rpm/60000};
+   });
+   if(c.dual&&!c.right){
+     const conflict=R.clearance(s,c);
+     if(conflict){
+       const [id,title,msg]=conflict;
+       c.issues.push({id,title,msg,level:'stop'});
+     }
+   }
+   c.stages.forEach((stage,i)=>{
+     stage.mesh=R.mesh(s,c,i);
+     const m=stage.mesh;
+     if(!m||m.error)return;
+     if(m.total<1||m.tip<=0||m.virtual<m.limit)warn(i?'g3':'g1','圆柱齿轮啮合条件不足','请检查重合度、齿顶厚度和根切风险。');
    });
    c.stop=c.issues.filter(q=>q.level==="stop").length;c.warn=c.issues.filter(q=>q.level==='warn').length;c.complete=!c.issues.length;
    return c;

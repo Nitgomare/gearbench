@@ -12,10 +12,10 @@ function dualParams(){
  if(c.worm&&kind==='g')body=wormFields()+btn('choose','选配蜗杆副','edit','line full')+btn('locate:'+j,'轴段与定位','axis','link');
  else if(kind==='g'){
    const u=c.gears[j];
-   body=dualFields(j<=2?1:2)+block('当前齿轮',kv(u.cone?'大端分度圆':'分度圆',f(u.r*2),'mm')+
+   body=dualFields(j<=2?1:2)+meshReadout(j<=2?0:1)+block('当前齿轮',kv(u.cone?'大端分度圆':'分度圆',f(u.r*2),'mm')+
      (u.cone?kv('中点分度圆',f(2*u.r*(1-u.w/(2*c.R))),'mm'):kv('齿顶圆 / 齿根圆',f(2*(u.r+u.m))+' / '+f(2*u.root),'mm'))+
      kv('轮毂配合直径',u.seat,'mm')+kv('圆周力',f(u.ft),'N')+kv('径向力',f(u.fr),'N')+kv('轴向力幅值',f(u.fa),'N')+kv('齿根弯曲估算',f(u.lewis),'MPa',u.lewis>s.bend))+
-     btn('choose','选配齿轮副','edit','line full')+btn('locate:'+u.shaft,'查看轴向定位','axis','line full');
+     btn('choose','选配齿轮副','edit','line full')+btn('locate:'+u.shaft,'查看轴向定位','axis','line full')+gearFiles(j);
  }else if(Number.isFinite(j)){
    const u=c.axes[j];
    const shaft=id==='s'+j;

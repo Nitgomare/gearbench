@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>齿研台 4.0.4 | 教师手册</title>
+<title>齿研台 4.0.5 | 教师手册</title>
 <style>
 *{box-sizing:border-box}body{font:16px/1.8 "Microsoft YaHei",sans-serif;color:#20354f;max-width:920px;padding:36px 26px 60px;margin:auto}header{border-bottom:3px solid #1660c8;padding-bottom:18px}small,footer{font-size:14px;color:#536780}h1{font-size:28px;margin:4px 0 14px}h2{font-size:20px;margin:30px 0 12px}h3{font-size:16px;margin:18px 0 4px;color:#1755a5}p{margin:6px 0 12px}a{color:#145ab8}a.open{background:#155ccc;padding:10px 14px;border-radius:8px;color:white;text-decoration:none;display:inline-block}table{width:100%;border-collapse:collapse;text-align:left;font-size:14px}th,td{border-bottom:1px solid #d6e1ed;padding:9px;vertical-align:top}th,.call{background:#edf4fe}td:first-child{min-width:105px;font-weight:bold}.call{padding:12px 16px;border-radius:8px}ol,ul{padding-left:22px}li{margin:6px 0}section{break-inside:avoid}footer{border-top:1px solid #d6e1ed;padding-top:12px;margin-top:24px}@media print{body{padding:0}.open{display:none!important}h2,h3{break-after:avoid}tr{break-inside:avoid}a{color:inherit}}
 </style>
-<header><small>机械设计课程实验　/　齿研台 4.0.4</small><h1>减速器教学沙盘</h1><p>建议用一节课完成从认识整机、选择齿轮到检查装配的练习。学生交付可回放的设计方案和带图报告。</p><a class="open" href="齿研台.html">打开教学沙盘</a></header>
+<header><small>机械设计课程实验　/　齿研台 4.0.5</small><h1>减速器教学沙盘</h1><p>建议用一节课完成从认识整机、选择齿轮到检查装配的练习。学生交付可回放的设计方案和带图报告。</p><a class="open" href="齿研台.html">打开教学沙盘</a></header>
 <h2>课前准备</h2>
 <p>解压全部文件，在 Windows 上用近期版本的 Edge 或 Chrome 打开「齿研台.html」。三维显示需要浏览器支持 WebGL，建议屏幕分辨率至少 1280 × 720。按 F11 可全屏。无需安装 CAD、启动服务器或连接网络。</p>
 <p>打开后应看到蓝色开盖箱体、金色从动轮和电机。点击「试转」，检查两轮是否反向转动。若显示 WebGL 不可用，请检查浏览器硬件加速和显卡驱动，或更换支持 WebGL 的教室电脑。</p>
@@ -35,7 +35,7 @@
 <tr><td>文件</td><td>Ctrl+Z 撤销，Ctrl+Y 重做，Ctrl+S 保存 JSON。点击「打开」选取文件。浏览器允许时暂存最近修改，刷新后先点「恢复上次」。跨电脑请使用下载的 JSON。</td></tr>
 <tr><td>提交</td><td>调整视角后打开「设计报告」，填写选型理由，导出 HTML 或打印为 PDF。零件清单可另存 CSV。保存最新 JSON 一并提交。请勿在结论中填写个人信息。</td></tr>
 </tbody></table>
-<h2>七个案例与参考答案</h2>
+<h2>八个案例与参考答案</h2>
 <p>用沙盘顶部「打开」读取「课堂案例」文件夹里的 JSON。前两题也可从「新建」进入。建议教师保留案例 04，课堂讨论后再展示。</p>
 <section><h3>01　定轴距选配</h3>
 <p>输入 1440 r/min，目标 480 r/min，轴距 150 mm。初始组合为模数 3 mm、20 齿和 60 齿。传动比为 3，但标准中心距仅 120 mm。两轴相距过远。先让学生在固定模数下列出两式。</p>
@@ -57,6 +57,18 @@
 <section><h3>07　下置蜗杆减速器</h3>
 <p>初始工况为 1.5 kW、1440 r/min，采用 2 头蜗杆和 40 齿蜗轮，轴向模数 5 mm、直径系数 10。传动比 20，输出 72 r/min，中心距 125 mm。先看「传动链」，选蜗杆轴，在「零件参数」点「剖开这根轴」，识别轴承的大挡边、隔套和端盖。再切换到蜗轮轴，观察轮毂的两端定位。</p>
 <p>把有效散热面积由 0.65 m² 改为 0.1 m²，观察油温警告。恢复后把头数改为 1，保留齿数，解释导程角和摩擦损失的变化，并回到动力页重选电机。效率按式 11-19，蜗轮强度按式 11-9、11-11。许用值由学生按材料、速度及循环次数查表录入。</p></section>
+<section><h3>08　二级斜齿轮缘复核</h3>
+<p>导入案例 08。按 7 kW、2450 r/min、两级齿数 20/67 和 35/70、法向模数 2.5 mm、螺旋角 20° 复算。总传动比为 6.7，输出约 365.67 r/min。轴承依次为 6207、6011、6012。</p>
+<p>先看高速小轮。分体齿轮的轮座直径为 40 mm，键槽上方还有多少材料？先把高速级模数增至 3 mm。轮缘余量增大，高速大轮齿顶却与输出轴的轴身发生干涉。此时高速大轮齿顶半径约 109.95 mm，轴身半径 35.5 mm，两轴间距仅约 139.67 mm。</p>
+<p>撤销后，在「固定参数求解」锁定四个齿数和三种轴承。参考解为两级模数都改成 3 mm，低速级中心距增至约 167.61 mm。比较前后中心距和轮缘余量，说明为什么转速不变。</p>
+<p>基本参数取自 enesgrs22 的 Two-Stage Helical Gearbox Design。分体轮座、键槽、齿宽、跨距与任务负载是本练习假设，警告仅对应这组教学条件。</p></section>
+<h2>从轴段找到危险截面</h2>
+<p>导入案例 06，选中间轴，点「疲劳试算」旁的段号。橙圈标出疲劳安全系数最低的轴段。依次点两端轴承段和中部轴环，对比弯矩和扭矩。中间轴只在两轮传扭位置之间传递扭矩。</p>
+<p>试将第 5 段的弯曲综合系数调至 8，观察 S 的变化，再撤销。此值仅用于演示敏感性。默认综合系数借用《机械设计》第十版第 15 章算例，须按各段圆角、键槽、配合和表面状态另查。检查材料及毛坯直径后，在「整机疲劳条件」选「参与校核」，求解器才按目标 S 筛选。修改轴径后还须重新核定系数。</p>
+<p>本练习叠加各载荷的弯矩幅值，计入轴向力偶，忽略直接轴向正应力。单向扭转按脉动循环，正反转按对称循环。蜗杆轴缺少相应疲劳数据，仅试算名义应力。</p>
+<h2>比较设计方案</h2>
+<p>固定同一组参数，依次按「结构紧凑」和「轴承寿命长」求解。比较布局尺寸和最短寿命。轮体体积按分度圆柱估算，规格数只计轴承型号及模数。结果仅在本次搜索范围内排序。</p>
+<p>圆柱齿轮参数下展开「啮合诊断」，用端面重合度和轴向重合度解释斜齿的作用。可导出齿宽中截面 DXF 和带直通键槽的实心轮 STL。齿根过渡简化，仅用于教学。</p>
 <h2>检查键槽与选择材料</h2>
 <p>在案例 05 选择输出轴，在「零件参数」点「剖开这根轴」，再点「沿键槽剖切」。观察橙色平键、蓝色轴和黄色轮毂。平键两侧传递转矩，键顶与毂槽顶之间留有间隙。退出局部观察后恢复整机啮合位置。</p>
 <p>在「传动」中选默认齿轮材料，在「轴系」中选默认平键材料。也可点单个齿轮或平键，进入「零件参数」单独选材。中间轴的两把平键可分开选。选「默认」恢复跟随。清单、报告和方案会保留选材。</p>
@@ -114,5 +126,5 @@
 <li>普通平键截面参考 <a href="https://eshop.boellhoff.de/out/media/pdf/DIN_6885_Stahl___en.pdf">Böllhoff DIN 6885 平键数据表</a>。长度为课堂可选值。</li>
 <li>齿轮结构可参阅 <a href="https://khkgears.net/pdf/2025/spur-gears.pdf">KHK 直齿轮技术资料</a>。齿形系数采用 <a href="https://www.vtuplanet.com/d.php?file=B.E+%28Engineering%29%2FMechanical+%28ME%29%2FSem+5%2FDesign+of+Machine+Elements+%28DME%29%2FNotes%2FSpur+Gear+For+I+P.pdf&amp;type=papers">DME Spur Gear</a> 第 25 页的 20° 全齿高近似式。</li>
 </ul>
-<footer>齿研台 4.0.4　四机型教学版　使用 Three.js，MIT 许可及版权声明已嵌入沙盘文件。</footer>
+<footer>齿研台 4.0.5　四机型教学版　使用 Three.js，MIT 许可及版权声明已嵌入沙盘文件。</footer>
 </html>

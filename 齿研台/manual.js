@@ -38,6 +38,10 @@ function handbook(){
  const id=active||'g1',j=shaftIndex(id),v=topic(id);
  return '<article class="knowledge"><h2>'+parts[id]+'</h2><h3>'+v[0]+'</h3><p>'+v[1]+'</p>'+
  block('设计经验','<p>'+v[2]+'</p>')+(j?block('沿轴看定位','<p>'+locationText(j)+'</p>'+'<details><summary>逐段看定位</summary>'+shaftRows(j).map((r,i)=>'<p><strong>'+(i+1)+'　'+r.name+'</strong><br>'+r.text+'</p>').join('')+'</details>'):'')+
+ (/^s[1-3]$/.test(id)?reveal('如何判断危险截面',tip('先看轴肩、键槽和过盈处。分别取台阶两侧的直径与内力。弯矩最大的截面未必最危险。')+
+ tip('σa = 32M/(πd³)，τ = 16T/(πd³)，力矩用 N mm。单向按脉动扭转，τa = τm = τ/2。正反转按对称扭转，τa = τ，τm = 0。')+
+ tip('1/S² = (Kσ σa/σ₋₁)² + [(Kτ τa + φτ τm)/τ₋₁]²。屈服初筛取 σs / √(σ² + 3τ²)。查《机械设计》第十版表 15-1 和式 15-6 至 15-8。')+
+ tip('45 钢调质按毛坯直径不超过 200 mm，40Cr 调质按不超过 100 mm。综合系数默认 2.8 和 1.62 来自第 15 章算例，不能通用于各台阶。'),'fatigueGuide'):'')+
  block('容易出错的地方','<p>'+v[3]+'</p><details><summary>查看解析</summary><p>'+v[4]+'</p></details>')+
  block('查阅依据','<p>《机械设计》第十版及课程设计指导书</p>'+tip(v[5]))+
  block('其他零件',ids.map(k=>btn('learn:'+k,parts[k],'',k===id?'on':'')).join(''))+'</article>';

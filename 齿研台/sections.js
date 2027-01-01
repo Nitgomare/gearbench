@@ -1,52 +1,4 @@
-// 分段按 A 到 B 排列。尺寸表来自设计参数，剖面投影使用各示意模型自己的边界。
-function shaftRows(j){
- const a=c.axes[j],single=!c.dual&&!c.worm,mid=c.dual&&j===2,over=c.dual&&c.right&&j===1;
- const L=single?s.span:a.span,B=a.b.B,x=single?s.offset:a.where,H=(L-B)/2;
- const h=s['shoulder'+j]||3,gap=s['relief'+j]||0,rows=[];
- const add=(name,d,l,text,kind='',key='')=>rows.push({name,d,l,text,kind,key});
- const bearing=side=>add(side+' 端轴承段',a.d,B,'内圈装在轴颈上。外圈装入箱体座孔，由端盖止口或座孔挡肩限位。'+(a.b.roller?'两端相对安装，配合垫片调整游隙。':'需按支承方案留出热伸长余量。'));
- const left='套筒一端抵 A 端轴承内圈，另一端压住轮毂端面。检查套筒与轮毂端面有接触环带。';
- const right='套筒从轮毂端面接到 B 端轴承内圈。让轮毂端面略伸出轮座，防止套筒先顶到轴的台阶。';
- if(j===1)add('输入轴伸',over||c.worm?a.seat:a.d*.8,s.reachIn,'输入件装在轴伸上。外传动载荷的力臂随伸长量同步调整。','reach','reachIn');
- bearing('A');
- if(over){
-   add('两支承间轴身',a.d+2*h,L-B,'轴身两端形成挡肩。调整跨距会改变支承反力。','body');
-   bearing('B');
-   add('挡油套段',a.d,x-L/2-B/2-s.width1/2+gap,'挡油套端面抵住小锥齿轮。改变此段长度会改变悬臂力点，需复核安装距。','over');
-   add('悬伸轮座',a.seat,s.width1-gap,'小锥齿轮由内侧挡油套和外侧轴端挡板限位。挡板螺钉拧入轴端。','nose','width1');
- }else{
-   const addGap=(side,len,sleeve=true)=>{
-     const A=side==='A';
-     add(side+(sleeve?' 侧套筒段':' 侧轴身及轴肩'),sleeve?a.d:a.seat+2*h,len,
-       c.worm&&j===1?'隔套夹在螺纹段台阶与 '+side+' 端轴承内圈之间。':sleeve?(A?left:right):'靠轮毂的一端形成定位肩，另一端抵轴承内圈。检查圆角与配合件倒角，避免端面悬空。','space');
-   };
-   if(c.worm&&j===1){
-     addGap('A',H+x-s.wormLength/2);
-     add('螺纹段',c.d1-2.4*s.m1,s.wormLength,'蜗杆和轴制成一体。两端隔套把轴向力传到相应的轴承内圈。','where1','wormLength');
-     addGap('B',H-x-s.wormLength/2);
-   }else{
-     const k=single?'w':c.worm?'hubWidth':j===3?'width2':'width1';
-     const levels=[{x,k,at:single?'offset':'where'+j}];
-     if(mid){
-       levels.push({x:s.second,k:'width2',at:'second'});
-       if(c.right)levels.reverse();
-     }
-     const first=levels[0],last=levels.at(-1);
-     const sleeveA=!!(mid||c.dual&&(j===1||c.right)),sleeveB=mid||!sleeveA;
-     addGap('A',H+first.x-s[first.k]/2+(sleeveA?gap:0),sleeveA);
-     for(const [i,u] of levels.entries()){
-       if(i)add('中部轴环',a.seat+2*h,last.x-first.x-(s.width1+s.width2)/2,
-          '轴环两侧分别抵住两个轮毂的内端面。两轮从相反方向装入，外端各用套筒限位。','space');
-       const name=mid?(u.k==='width2'?'低速小斜齿轮座':c.right?'大锥齿轮座':'高速大轮座'):c.worm?'蜗轮轮座':'齿轮轮座';
-       add(name,a.seat,s[u.k]-gap,'轮毂由 '+(i||!sleeveA?'A 侧'+(mid?'轴环':'轴肩')+'和 B 侧套筒':'A 侧套筒和 B 侧'+(mid?'轴环':'轴肩'))+'限位。平键的两侧面传递转矩。',u.at,u.k);
-     }
-     addGap('B',H-last.x-s[last.k]/2+(sleeveB?gap:0),sleeveB);
-   }
-   bearing('B');
- }
- if(j===c.axes.length-1)add('输出轴伸',c.worm?36:c.dual&&c.right?44:a.d*.8,s.reachOut,'轴伸穿过透盖与密封件。外接件还要核对轮毂长度及轴端紧固方式。','reach','reachOut');
- return rows;
-}
+function shaftRows(j){return Review.rows(s,c,j)}
 function editSection(j,i,value){
  const rows=shaftRows(j),r=rows[i],delta=value-r.l,patch={};
  if(!r.kind||!Number.isFinite(value)||value<=0)throw Error('请输入正的轴段长度');
@@ -77,11 +29,46 @@ const segmentSelection=new Map();
 function selectedSegment(j){
  return segmentSelection.get(s.mode+'-'+j)??shaftRows(j).findIndex(r=>r.kind);
 }
+function safety(v){return v===null?'—':f(v,2)}
+function focusCritical(j){
+ const r=Review.assess(s,c,j);
+ if(r.error||!has('s'+j))return toast(r.error||'请先装入对应轴');
+ segmentSelection.set(s.mode+'-'+j,r.critical);
+ if(bench.sectionShaft===j&&planeAxis)showSection(j,r.critical);else openSection(j);
+ const detail=$('sectionReview');
+ detail.open=true;markSection(j);
+ detail.scrollIntoView({block:'nearest'});
+}
+function criticalLink(j){
+ const r=Review.assess(s,c,j);
+ if(r.error)return tip(r.error);
+ const i=r.critical;
+ return '<div class="riskLine"><span>'+(r.mat?(s.fatigueMode==='仅试算'?'疲劳试算':'疲劳薄弱段'):'最大等效应力')+'</span>'+
+ btn('critical:'+j,'第 '+(i+1)+' 段　'+(r.mat?'S = '+safety(r.lowest):f(r.list[i].eq)+' MPa'),'right',
+ 'link'+(r.lowest!==null&&r.lowest<s.fatigueTarget?' stop':''),'定位并查看截面计算')+'</div>';
+}
+function sectionReview(j,i){
+ const r=Review.assess(s,c,j);
+ if(r.error)return '';
+ const q=r.list[i],k=String(j)+(i+1);
+ const spot=Math.abs(q.x-q.left)<1e-7?'A 侧端面':Math.abs(q.x-q.right)<1e-7?'B 侧端面':'距本段 A 端 '+f(q.x-q.left)+' mm';
+ const factors=!r.mat?tip('蜗杆表面处理与轴材料表不一致，仅列名义应力。此轴不参与疲劳筛选。'):
+ kv('屈服安全系数估算',safety(q.staticSF))+kv('疲劳安全系数 S',safety(q.sf),'',q.sf!==null&&q.sf<s.fatigueTarget)+
+ tip(s.shaftMat+'，弯曲 / 剪切疲劳极限 '+r.mat.slice(1).join(' / ')+' MPa。弯曲对称循环，扭转'+(r.reverse?'对称':'脉动')+'循环。')+
+ field('kfB'+k,'本段弯曲系数 Kσ')+field('kfT'+k,'本段扭转系数 Kτ')+
+ tip('默认综合系数来自教材算例。按本段轴肩圆角、键槽、配合、尺寸和表面状态复核后再采用。')+
+ reveal('整机疲劳条件',field('fatigueMode','疲劳计算')+field('fatigueTarget','目标安全系数')+field('meanShear','平均剪应力系数 φτ')+
+ tip('选择参与校核后，固定参数求解也将排除疲劳系数不足的方案。'),'stressPolicy');
+ return '<details id="sectionReview" data-keep="sectionCheck'+j+'"><summary>第 '+(i+1)+' 段截面校核　'+(r.mat?'S = '+safety(q.sf):f(q.eq)+' MPa')+'</summary>'+
+ kv('校核位置',spot)+kv('弯矩上界 / 扭矩',f(q.M)+' / '+f(q.T),'N·m')+
+ kv('弯曲 / 扭转应力',f(q.b)+' / '+f(q.t),'MPa')+kv('本段最大等效应力',f(q.staticMax),'MPa')+
+ factors+tip('按圆实轴名义截面，计入轴向力的力偶，不计直接轴向正应力。按各力弯矩幅值相加。')+'</details>';
+}
 function segmentEditor(j){
  const opened=bench.sectionShaft===j&&planeAxis||solo==='seat'+j;
  const a=c.axes[j];
  return '<div class="shaftDuty">'+f(a.rpm)+' r/min<span>'+f(a.t)+' N·m</span></div><details id="shaftSection"'+(opened?' open':'')+'><summary data-do="locate:'+j+'">轴段长度<span class="openCut">剖开这根轴</span><span class="closeCut">收起</span></summary>'+
- segmentFields(j,selectedSegment(j))+'</details>';
+ segmentFields(j,selectedSegment(j))+'</details>'+criticalLink(j);
 }
 function openSection(j,key=false){
  if(!has('s'+j))return toast('请先装入对应轴');
@@ -92,8 +79,11 @@ function openSection(j,key=false){
  if(window.innerWidth<=860)$('shaftSection').scrollIntoView({block:'nearest'});
 }
 function markSection(j){
- const target='segment:'+j+','+selectedSegment(j);
- for(const b of document.querySelectorAll('.shaftMarks button'))b.classList.toggle('current',b.dataset.do===target);
+ const target='segment:'+j+','+selectedSegment(j),r=Review.assess(s,c,j);
+ for(const b of document.querySelectorAll('.shaftMarks button')){
+   b.classList.toggle('current',b.dataset.do===target);
+   b.classList.toggle('weak',!!r.mat&&b.dataset.do==='segment:'+j+','+r.critical);
+ }
 }
 function segmentFields(j,i){
  const rows=shaftRows(j),r=rows[i],a=c.axes[j],gap=s['relief'+j];
@@ -109,7 +99,7 @@ function segmentFields(j,i){
  kv('第 '+(i+1)+' 段　'+r.name,'Ø'+f(r.d,2),'mm')+
  (r.kind?'<div class="lengthEdit"><label>段长 mm <input id="segmentLength" type="number" min="0.001" step="0.001" value="'+(+r.l.toFixed(3))+'"></label>'+btn('length:'+j+','+i,'应用','','on')+'</div>':kv('标准宽度',f(r.l,3),'mm')+btn('part:b'+j,'改选轴承','','link'))+
  tip(hint+related+(r.name.includes('套')&&gap?'轴段含轮座退让量 '+f(gap)+' mm。':'')+'剖面只示意装配关系。')+
- kv('支点跨距',f(a.span||s.span,3),'mm')+kv('最短轴承寿命',f(a.life,0),'h',a.life<s.hours)+
+ kv('支点跨距',f(a.span||s.span,3),'mm')+kv('最短轴承寿命',f(a.life,0),'h',a.life<s.hours)+sectionReview(j,i)+
  (c.issues.length?btn('tab:check','查看 '+c.issues.length+' 项校核提示','','link'):'')+'</section>';
 }
 function showSection(j,i){

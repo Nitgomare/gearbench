@@ -70,7 +70,6 @@ const Dual=(()=>{
   if(right&&s.beta===0)issue('g3','螺旋角为零','此时为直齿对照，恢复斜齿请采用非零螺旋角。','warn');
   if(right&&gears[4].r+m2>124.5)issue('g4','大轮超出参考包络','请将大轮齿顶半径控制在 124.5 mm 内。');
   if(right&&gears[4].r+m2>150-24)issue('g4','大轮接近中间轴','减小从动轮尺寸。');
-  if(!right&&(gears[2].r+m1+22>a||gears[4].r+m2+15>a1+a))issue('g2','齿轮与邻轴空间不足','高速大轮与输出轴的径向空间不足，请减小高速大轮或增大末级中心距。');
   for(let j=1;j<=4;j++){
     const u=gears[j],id='g'+j;
     if(!u.cone&&u.root<u.seat/2+(u.seat>40?7:5))issue(id,cat.parts[id]+'轮缘偏薄','扩大齿根圆，为轴孔与键槽留出余量。');

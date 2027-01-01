@@ -18,9 +18,11 @@ node 验收/dual.test.js
 node 验收/design.test.js
 node 验收/course.test.js
 node 验收/solver.test.js
+node 验收/review.test.js
 python 验收/check.py
 python 验收/geometry.py
 python 验收/build.py
+python 验收/review.py
 python 验收/seats.py --offline
 python 验收/sections.py
 python 验收/offline.py
@@ -29,7 +31,7 @@ python 验收/render_drive.py
 python 验收/course.py
 ```
 
-浏览器验收使用 Python Playwright 和本机 Chrome、Edge。离线页 CSP 禁止动态执行字符串。异步导入后用可见元素的定位器等待界面刷新，避免字符串形式的 wait_for_function 在轮询时被拦截。无头环境使用软件 WebGL，不代表目标机房帧率。验收截图写入验收/结果/截图/，报告、方案和清单写入验收/结果/导出/。这些文件不参与发布。ZIP 白名单为沙盘、教师手册和七个案例。浏览器暂存按路径隔离，跨机器使用 JSON。
+浏览器验收使用 Python Playwright 和本机 Chrome、Edge。离线页 CSP 禁止动态执行字符串。异步导入后用可见元素的定位器等待界面刷新，避免字符串形式的 wait_for_function 在轮询时被拦截。无头环境使用软件 WebGL，不代表目标机房帧率。验收截图写入验收/结果/截图/，报告、方案和清单写入验收/结果/导出/。这些文件不参与发布。ZIP 白名单为沙盘、教师手册和八个案例。浏览器暂存按路径隔离，跨机器使用 JSON。
 
 ## 机型与约束
 
@@ -50,5 +52,10 @@ python 验收/course.py
 ## 参数求解和剖面
 
 - solver.js 只调整分组清单内未锁定的值。先按转速筛齿数，再试配规格。最终用各机型的 validate 和 compute 复算。保留任务、工况与许用值。候选数有上限，未命中不代表无解。
-- sections.js 中 modelBounds 是示意装配网格上的分界，shaftRows 是设计尺寸。更换网格后同步核对两者顺序。段长编辑只在轴的零件参数页挂载，剖面编号跳转同一编辑区。手册只读定位说明。剖面入口、轴上配合件显隐和选段操作在 sections.js。scene.js 负责选轴预览，预览层复用网格，不能单独释放其几何体。隐藏配合件时保留蜗杆轴上的一体螺纹，不能改 installed。段长按原参数反算，套筒段轴长包含轮座缩短量。轴承宽由型号决定。轴伸 reachIn、reachOut 兼容旧方案。输入轴伸改变时同步移动外传动的计算力点。
+- sections.js 中 modelBounds 是示意装配网格上的分界，shaftRows 调用 Review.rows 获取设计尺寸。更换网格后同步核对两者顺序。段长编辑只在轴的零件参数页挂载，剖面编号跳转同一编辑区。手册只读定位说明。剖面入口、轴上配合件显隐和选段操作在 sections.js。scene.js 负责选轴预览，预览层复用网格，不能单独释放其几何体。隐藏配合件时保留蜗杆轴上的一体螺纹，不能改 installed。段长按原参数反算，套筒段轴长包含轮座缩短量。轴承宽由型号决定。轴伸 reachIn、reachOut 兼容旧方案。输入轴伸改变时同步移动外传动的计算力点。
 - 链条的节距、滚子和链板尺寸由 Design.chainSpec 统一提供。滚子轨迹按链节计数，链轮齿圈初相与轮毂键槽分开。验收/seats.py 检查正反转、节距误差与落槽相位。链传动只示意连续运动和近似齿廓。
+
+- 逐段载荷用 design.js 的 loads，径向合力和轴向力已含工况系数。扭矩单独乘一次系数。Review.assess 在载荷突变点取左右截面，按 A 到 B 的段号读取 kfB 和 kfT。疲劳默认仅试算，蜗杆输入轴始终不作疲劳筛选。展开式邻轴检查按啮合轮中面对齐，比较轴段、轴承外圈和齿顶圆柱包络。
+- 自动增径时排除会改变支承类型的直径。Ø32 只有插值的 302/32，球轴承不能通过这一档自动改为滚子轴承。手动选型仍可变更类型。
+- 轴段长度下面有嵌套的校核和工况折叠项。定位主开关用 `#shaftSection > summary`。旧 JSON 缺少疲劳字段时由 Plan.common 补齐。
+- gear-export.js 使用选型尺寸和 KeySeats.dimensions，斜齿轮只扭转外齿面。验收/review.py 读取实际下载的 DXF 和 STL，检查轮廓闭合、三角面方向、边配对和实体体积。需先构建离线版。
